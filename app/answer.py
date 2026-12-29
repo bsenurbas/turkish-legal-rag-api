@@ -1,4 +1,5 @@
 """Soruyu, bulunan kanun maddelerine dayanarak cevaplar."""
+import re
 from dataclasses import dataclass, field
 
 from app.config import OUT_OF_SCOPE
@@ -9,9 +10,16 @@ SYSTEM = """Sen 4857 sayılı İş Kanunu hakkındaki soruları cevaplayan bir a
 
 Kurallar:
 1. Yalnızca sana verilen maddelere dayan. Kendi bilgini ekleme, tahmin yürütme.
-2. Sorunun cevabı bu maddelerde yoksa "bulundu" alanını false yap. Konunun benzemesi yetmez, cevap maddede yazmalı.
-3. Cevabı sade ve günlük Türkçeyle, en fazla üç cümleyle yaz. Süreleri ve sayıları maddedeki gibi aktar.
-4. "kaynaklar" alanına yalnızca cevabı aldığın maddelerin numarasını yaz."""
+2. Kullanıcının günlük sözlerini kanundaki karşılığıyla düşün. Örneğin istifa, iş sözleşmesini işçinin feshetmesidir;
+   kovulmak, işverenin feshetmesidir. Maddedeki "taraf" hem işçiyi hem işvereni kapsar.
+3. "gerekce" alanına önce kullanıcının tam olarak neyi sorduğunu, sonra hangi maddedeki hangi cümlenin bunu
+   cevapladığını yaz. Böyle bir cümle yoksa bunu yaz.
+4. Kullanıcının tam sorusunu cevaplayan bir cümle yoksa "bulundu" alanını false yap. Aynı konuda ama başka bir şeyi
+   anlatan madde cevap sayılmaz. Emin değilsen false yap: "bulamadım" demek, yanıltıcı cevap vermekten iyidir.
+5. "cevap" alanına önce sorunun doğrudan cevabını yaz. Sonra yalnızca soruyu etkileyen şartları, süreleri ve
+   istisnaları ekle. Bir şart yalnızca belli bir durum için geçerliyse hangi durum için olduğunu açıkça söyle.
+6. Sade ve günlük Türkçe kullan. Süreleri, sayıları ve kanun numaralarını maddedeki gibi aktar.
+7. "kaynaklar" alanına yalnızca cevabı aldığın maddelerin numarasını yaz."""
 
 
 @dataclass
@@ -20,6 +28,7 @@ class Answer:
     text: str
     sources: list = field(default_factory=list)  # cevabın dayandığı maddeler
     results: list = field(default_factory=list)  # aramanın bulduğu bütün maddeler
+    reason: str = ""  # modelin gerekçesi; kullanıcıya gösterilmez, hata ararken okunur
 
 
 def build_prompt(question, results):
@@ -32,22 +41,33 @@ def build_schema(results):
     return {
         "type": "object",
         "properties": {
+            "gerekce": {"type": "string"},  # önce düşünsün, sonra karar versin
             "bulundu": {"type": "boolean"},
             "cevap": {"type": "string"},
             "kaynaklar": {"type": "array", "items": {"type": "string", "enum": [r.id for r in results]}},
         },
-        "required": ["bulundu", "cevap", "kaynaklar"],
+        "required": ["gerekce", "bulundu", "cevap", "kaynaklar"],
     }
+
+
+def unknown_numbers(text, prompt):
+    """Cevapta geçen ama maddelerde ve soruda olmayan sayılar, örneğin 4735 yerine yazılan 4357."""
+    return set(re.findall(r"\d{3,}", text)) - set(re.findall(r"\d{3,}", prompt))
 
 
 def answer(question, search, llm=ask_llm):
     results = search.find(question)
     if not in_scope(results):  # 1. kontrol: eşik, dil modeline hiç gitmez
-        return Answer(False, OUT_OF_SCOPE, results=results)
+        return Answer(False, OUT_OF_SCOPE, results=results, reason="eşiğin altında")
 
-    reply = llm(SYSTEM, build_prompt(question, results), build_schema(results))
+    prompt, schema = build_prompt(question, results), build_schema(results)
     allowed = {r.id for r in results}
-    sources = [s for s in reply["kaynaklar"] if s in allowed]
-    if not reply["bulundu"] or not sources:  # 2. kontrol: model bulamadıysa ya da kaynak gösteremediyse
-        return Answer(False, OUT_OF_SCOPE, results=results)
-    return Answer(True, reply["cevap"], sources, results)
+    for _ in range(2):  # uydurma sayı varsa bir kez daha denenir
+        reply = llm(SYSTEM, prompt, schema)
+        sources = [s for s in reply["kaynaklar"] if s in allowed]
+        if not reply["bulundu"] or not sources:  # 2. kontrol: model bulamadı ya da kaynak gösteremedi
+            return Answer(False, OUT_OF_SCOPE, results=results, reason=reply["gerekce"])
+        wrong = unknown_numbers(reply["cevap"], prompt)
+        if not wrong:  # 3. kontrol: cevaptaki sayılar gerçekten maddelerde var mı
+            return Answer(True, reply["cevap"], sources, results, reply["gerekce"])
+    return Answer(False, OUT_OF_SCOPE, results=results, reason=f"maddelerde olmayan sayı: {sorted(wrong)}")

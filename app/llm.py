@@ -37,6 +37,8 @@ def ask_llm(system, user, schema):
 
     if response.status_code == 429:
         raise LLMError(f"Kullanım sınırına takıldık ({LLM_MODEL}). Biraz bekle ya da modeli değiştir.")
+    if response.status_code == 503:
+        raise LLMError("Gemini şu an çok yoğun (503).")
     if response.status_code != 200:
         raise LLMError(f"Gemini hata verdi ({response.status_code}): {response.text[:500]}")
     return read_json(response.json())
