@@ -1,0 +1,71 @@
+id,soru,tip,dogru_madde
+1,"İşten ayrılıyorum, iş görüşmelerine gitmek için izin alabilir miyim?",A,27
+2,Yeni iş arama izni günde en az kaç saattir?,B,27
+3,"İki senedir aynı yerdeyim, kaç gün tatil yapabilirim?",A,53
+4,Yıllık ücretli izin süresi çalışılan yıla göre nasıl belirlenir?,B,53
+5,Ne kadar mesai yapınca ek para alırım?,A,41
+6,Fazla çalışma ücreti nasıl hesaplanır?,B,41
+7,"İstifa edeceğim, ne kadar önceden söylemem gerek?",A,17
+8,Belirsiz süreli iş sözleşmesinin feshinde bildirim süreleri ne kadardır?,B,17
+9,"Hamileyim, işe ne kadar ara verebilirim?",A,74
+10,Kadın işçi doğumdan önce ve sonra kaç hafta çalıştırılmaz?,B,74
+11,Molalar kaç dakika?,A,68
+12,Ara dinlenmesi süresi ne kadardır?,B,68
+13,"Baba oluyorum, işten kaç gün uzak kalabilirim?",A,ek 2
+14,Eşi doğum yapan işçiye kaç gün ücretli izin verilir?,B,ek 2
+15,"Yeni işe girdim, beni kaç ay sınayabilirler?",A,15
+16,İş sözleşmesinde deneme süresi en çok ne kadar olabilir?,B,15
+17,Eski işyerimden bonservis alabilir miyim?,A,28
+18,İşten ayrılan işçiye verilen çalışma belgesinde hangi bilgiler yer alır?,B,28
+19,"Borcum var, maaşımın ne kadarına el koyabilirler?",A,35
+20,İşçinin aylık ücretinin ne kadarı haczedilebilir?,B,35
+21,Maaşlar cinsiyete göre değişir mi?,A,5
+22,Aynı veya eşit değerde iş için cinsiyet nedeniyle daha düşük ücret kararlaştırılabilir mi?,B,5
+23,İstemediğim şubeye beni yollayabilirler mi?,A,22
+24,Çalışma koşullarında esaslı değişiklik işçiye nasıl bildirilir?,B,22
+25,Haftalık maksimum çalışma süresi nedir?,B,63
+26,İki hafta aralıksız çalışabilir miyim?,A,46
+27,Hafta tatili kesintisiz en az kaç saattir?,B,46
+28,İşe girmem için kaç yaşında olmalıyım?,A,71
+29,Çocuk işçi çalıştırma yaşı kaçtır?,B,71
+30,Bir günde en fazla ne kadar çalışabilirim?,A,63
+31,İznimi bölebilir miyim?,A,56
+32,Yıllık ücretli izin bölümler hâlinde kullanılabilir mi?,B,56
+33,Maaşımın neden kesildiğini gösteren belgeyi nasıl alırım?,A,37
+34,Ücret hesap pusulasında hangi bilgiler gösterilir?,B,37
+35,Hakaret sebebiyle işten ayrılabilir miyim?,A,24
+36,İşçinin haklı nedenle derhal fesih hakkı hangi hallerde doğar?,B,24
+37,Resmi tatillerde ücretler ne kadar?,A,47
+38,Ulusal bayram ve genel tatil günlerinde çalışan işçiye ne kadar ücret ödenir?,B,47
+39,Kar tatili sonrası extra çalıştırma yapılabilir mi?,A,64
+40,Telafi çalışması günde en fazla kaç saat yaptırılabilir?,B,64
+C1,7201 kanununa göre işçiye tebligat yapılır mı?,C,109
+C2,3 kişi çalışan küçük esnaf iş kanununa girer mi 507'ye göre,C,4
+C3,6491 numaralı kanuna göre petrol araması gece yapılabilir mi?,C,69
+C4,5378 sayılı kanuna göre korumalı işyerinde çalışan engellinin sigorta primini kim öder?,C,30
+C5,3153 sayılı kanuna göre röntgen çalışanının yarım gün izinleri yıllık izinden düşer mi?,C,55
+C6,4904 sayılı kanuna göre para cezası ne kadar?,C,108
+C7,5521 sayılı kanuna göre iş mahkemesi kararına itiraz edilebilir mi?,C,92
+C8,5510 sayılı kanuna göre geçici işçinin iş kazasını kim bildirir?,C,7
+C9,2022 sayılı kanundan aylık alan engelliyi çalıştırana destek var mı?,C,ek 1
+C10,3008 sayılı kanun zamanında çalışanların kıdem tazminatı ne zaman başlar?,C,geçici 4
+V1,"Evden çalışmak istiyorum, işverenim bunu nasıl yapar?",A,14
+V2,Haklı olmama rağmen kovuldum ne yapmalıyım?,A,20
+V3,İzne çıkmadan izin paramı alabilir miyim?,A,57
+V4,Yol zamanı mesaimidir?,A,66
+V5,Çalıştığım yer el değiştirdi sıfırdan mı başlayacağım?,A,6
+V6,Part-time Full-time aynı hakka mı sahip?,A,13
+V7,Patronum beni dinlemeden işten çıkarabilir mi?,A,19
+V8,Müdürüm kişisel bilgilerime dikkat etmeli mi?,A,75
+V9,Uzaktan çalışma için yapılacak iş sözleşmesinde hangi hükümler yer alır?,B,14
+V10,İşe iade talebiyle arabulucuya hangi süre içinde başvurulur?,B,20
+V11,Yıllık ücretli iznini kullanan işçiye izin dönemi ücreti ne zaman ödenir?,B,57
+V12,Günlük çalışma süresinden sayılan haller nelerdir?,B,66
+V13,İşyerinin devri halinde iş sözleşmeleri devralana geçer mi?,B,6
+V14,Kısmî süreli iş sözleşmesi ile çalıştırılan işçi farklı işleme tâbi tutulabilir mi?,B,13
+V15,Savunması alınmadan işçinin belirsiz süreli iş sözleşmesi feshedilebilir mi?,B,19
+V16,İşveren işçi özlük dosyasında hangi belgeleri saklar?,B,75
+V17,1111 sayılı kanuna göre askerde yaralananları işe alma zorunluluğu var mı?,C,30
+V18,5084 sayılı kanundaki illerde engelli çalıştıran işyerine ek ödeme yapılır mı?,C,ek 1
+V19,4735 sayılı kanun kapsamında maden işçisinin alacakları nereden ödenir?,C,112
+V20,6356 sayılı kanuna göre grevde geçici işçi çalıştırılabilir mi?,C,7
