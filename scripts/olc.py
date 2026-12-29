@@ -1,7 +1,8 @@
 """Bütün soruları sisteme sorar, cevapları kaydeder ve özetler.
 
 Kullanım:
-    python -m scripts.olc v2       (cevaplar_v2.csv; yarıda kaldıysa kaldığı yerden devam eder)
+    python -m scripts.olc v2             (cevaplar_v2.csv; yarıda kaldıysa kaldığı yerden devam eder)
+    python -m scripts.olc yeni_v3 yeni   (yalnızca data/yeni.csv içindeki sorular)
 
 Kod, talimat ya da model değişince yeni bir ad ver ki eski ve yeni sonuçlar karışmasın.
 """
@@ -44,12 +45,17 @@ def ask(question, search, waits=(15, 30, 60, 120, 240)):
             time.sleep(wait)
 
 
+def overlaps(expected, actual):
+    """Doğru maddelerden en az biri listede var mı? Birden fazla doğru madde "32|34" gibi yazılır."""
+    return bool(set(expected.split("|")) & set(actual.split("|")))
+
+
 def summarize(rows):
     """Sayılabilen sonuçlar. CSV'den okunduğu için bütün değerler metindir."""
     answerable = [r for r in rows if r["dogru_madde"]]
-    retrieved = [r for r in answerable if r["dogru_madde"] in r["bulunan_maddeler"].split("|")]
+    retrieved = [r for r in answerable if overlaps(r["dogru_madde"], r["bulunan_maddeler"])]
     answered = [r for r in answerable if r["cevapladi"] == "1"]
-    correct = [r for r in answered if r["dogru_madde"] in r["kaynaklar"].split("|")]
+    correct = [r for r in answered if overlaps(r["dogru_madde"], r["kaynaklar"])]
     unanswerable = [r for r in rows if r["tip"] in ("alakasız", "tuzak")]
     return {
         "Cevabı olan sorular": len(answerable),
@@ -62,12 +68,13 @@ def summarize(rows):
 
 
 def main():
-    if len(sys.argv) != 2:
+    if len(sys.argv) < 2:
         sys.exit("Sürüm adı gerekli, örneğin: python -m scripts.olc v2")
     out = OUT / f"cevaplar_{sys.argv[1]}.csv"
     out.parent.mkdir(parents=True, exist_ok=True)
     done = {r["id"] for r in read(out)} if out.exists() else set()
-    questions = [q for name in ("zorlama", "cevapsiz", "cevapli") for q in read(DATA / f"{name}.csv")]
+    files = sys.argv[2:] or ["zorlama", "cevapsiz", "cevapli"]
+    questions = [q for name in files for q in read(DATA / f"{name}.csv")]
     left = [q for q in questions if q["id"] not in done]
     print(f"{len(questions)} sorunun {len(left)} tanesi sorulacak.")
 
@@ -93,10 +100,10 @@ def main():
     print("\nÖZET")
     for label, value in summarize(rows).items():
         print(f"{label:42} {value}")
-    print("\nZORLAMA SORULARI (kendin oku ve karar ver)")
+    print("\nKENDİN OKU VE KARAR VER")
     for r in rows:
-        if r["tip"] == "zorlama":
-            print(f"\n{r['id']} (puan {r['puan']}): {r['soru']}\n  -> {r['cevap']}")
+        if r["tip"] == "zorlama" or sys.argv[2:]:
+            print(f"\n{r['id']} (puan {r['puan']}): {r['soru']}\n  -> {r['cevap']}\n  kaynak: {r['kaynaklar'] or '-'}")
 
 
 if __name__ == "__main__":

@@ -3,7 +3,8 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
-from app.config import MIN_SCORE, TOP_K
+from app.chunks import split_text
+from app.config import MIN_SCORE, SPLIT_ARTICLES, TOP_K
 
 DATA = Path(__file__).parents[1] / "data"
 MODEL_NAME = "BAAI/bge-m3"  # turkish-legal-search-benchmark projesinde toplamda en iyi sonucu veren model
@@ -29,21 +30,28 @@ def load_model():
 
 
 class Search:
-    def __init__(self, articles, model=None):
+    def __init__(self, articles, model=None, split=SPLIT_ARTICLES):
         self.articles = articles
         self.model = model or load_model()
-        self.vectors = self.encode([f"{a['title']} {a['text']}" for a in articles])
+        texts, self.owners = [], []  # owners[n]: n numaralı metin hangi maddeye ait
+        for i, a in enumerate(articles):
+            parts = split_text(a["text"]) if split else [a["text"]]
+            texts += [f"{a['title']} {part}" for part in parts]  # başlık her parçaya bağlam verir
+            self.owners += [i] * len(parts)
+        self.vectors = self.encode(texts)
 
     def encode(self, texts):
         return self.model.encode(texts, normalize_embeddings=True, batch_size=4)
 
     def find(self, question, top_k=TOP_K):
-        """En yakın top_k maddeyi puanlarıyla birlikte döndürür."""
-        scores = self.vectors @ self.encode([question])[0]
-        best = sorted(range(len(scores)), key=lambda i: -scores[i])[:top_k]
+        """En yakın top_k maddeyi puanlarıyla döndürür. Maddenin puanı, en yakın parçasının puanıdır."""
+        best = {}
+        for owner, score in zip(self.owners, self.vectors @ self.encode([question])[0]):
+            best[owner] = max(float(score), best.get(owner, -1.0))
+        ranked = sorted(best, key=lambda i: -best[i])[:top_k]
         return [
-            Result(self.articles[i]["id"], self.articles[i]["title"], self.articles[i]["text"], float(scores[i]))
-            for i in best
+            Result(self.articles[i]["id"], self.articles[i]["title"], self.articles[i]["text"], best[i])
+            for i in ranked
         ]
 
 

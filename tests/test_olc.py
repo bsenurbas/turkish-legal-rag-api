@@ -1,7 +1,7 @@
 from app.llm import LLMError
 from scripts import olc
 from scripts.karsilastir import changes
-from scripts.olc import ask, summarize
+from scripts.olc import ask, overlaps, summarize
 
 
 def row(**values):
@@ -40,3 +40,9 @@ def test_changes_between_versions():
     old = [{**row(cevapladi="0", kaynaklar=""), "id": "7"}, {**row(), "id": "8"}]
     new = [{**row(), "id": "7"}, {**row(), "id": "8"}]
     assert [(r["id"], x, y) for r, x, y in changes(old, new)] == [("7", "bulamadım", "doğru kaynak")]
+
+
+def test_any_of_several_correct_articles_counts():
+    assert overlaps("32|34", "34|5")
+    assert not overlaps("32|34", "3|4")
+    assert not overlaps("32", "")

@@ -4,7 +4,7 @@ Kullanım: python -m scripts.karsilastir v1 v2
 """
 import sys
 
-from scripts.olc import OUT, read, summarize
+from scripts.olc import OUT, overlaps, read, summarize
 
 
 def outcome(row):
@@ -12,7 +12,7 @@ def outcome(row):
         return "bulamadım"
     if not row["dogru_madde"]:
         return "cevapladı"
-    return "doğru kaynak" if row["dogru_madde"] in row["kaynaklar"].split("|") else "yanlış kaynak"
+    return "doğru kaynak" if overlaps(row["dogru_madde"], row["kaynaklar"]) else "yanlış kaynak"
 
 
 def changes(old, new):
