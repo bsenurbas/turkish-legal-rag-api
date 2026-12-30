@@ -67,6 +67,16 @@ class Search:
             Result(self.articles[i]["id"], self.articles[i]["title"], self.articles[i]["text"], own[i]) for i in ranked
         ]
 
+    def similar(self, article_id, count=6):
+        """Bir maddeye anlamca en yakın diğer maddelerin numaraları. Vektörler hazır, model yeniden çalışmaz."""
+        own = next(i for i, a in enumerate(self.articles) if a["id"] == article_id)
+        best = {}
+        for n in (n for n, owner in enumerate(self.owners) if owner == own):
+            for owner, score in zip(self.owners, self.vectors @ self.vectors[n]):
+                best[owner] = max(float(score), best.get(owner, -1.0))
+        del best[own]
+        return [self.articles[i]["id"] for i in sorted(best, key=lambda i: -best[i])[:count]]
+
 
 def in_scope(results):
     """En yakın madde soruya yeterince benziyor mu?"""

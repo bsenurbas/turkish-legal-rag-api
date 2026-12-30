@@ -50,3 +50,25 @@ def test_health(client):
 
 def test_503_is_documented(client):
     assert "503" in client.get("/openapi.json").json()["paths"]["/ask"]["post"]["responses"]
+
+
+def test_page_and_its_files_are_served(client):
+    assert "İş Kanunu'na sor" in client.get("/").text
+    for path in ("/static/style.css", "/static/app.js"):
+        assert client.get(path).status_code == 200
+
+
+def test_all_articles_are_listed(client):
+    articles = client.get("/articles").json()
+    assert len(articles) == 119
+    assert {"article", "title", "text"} == set(articles[0])
+
+
+def test_similar_articles(client):
+    class FakeSearch:
+        def similar(self, article_id):
+            return ["67", "63"]
+
+    api.app.state.search = FakeSearch()
+    assert client.get("/articles/68/similar").json() == ["67", "63"]
+    assert client.get("/articles/999/similar").status_code == 404

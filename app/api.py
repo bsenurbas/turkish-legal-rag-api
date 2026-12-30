@@ -1,17 +1,21 @@
 """Sistemi dışarıya açan web servisi.
 
 Çalıştırma: uvicorn app.api:app
-Deneme sayfası: http://localhost:8000/docs
+Arayüz: http://localhost:8000  |  Deneme sayfası: http://localhost:8000/docs
 """
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from app.answer import answer
 from app.llm import LLMError
 from app.search import Search, load_articles
 
+STATIC = Path(__file__).parent / "static"
 DISCLAIMER = "Bu cevap bilgi amaçlıdır, hukuki danışmanlık değildir. Kararınızdan önce bir uzmana danışın."
 
 
@@ -22,6 +26,7 @@ async def lifespan(app):
 
 
 app = FastAPI(title="Turkish Legal RAG API", lifespan=lifespan)
+app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
 
 class Question(BaseModel):
@@ -43,6 +48,25 @@ class Reply(BaseModel):
     answer: str
     sources: list[Source]
     disclaimer: str = DISCLAIMER
+
+
+@app.get("/", include_in_schema=False)
+def page():
+    return FileResponse(STATIC / "index.html")
+
+
+@app.get("/articles")
+def articles() -> list[Source]:
+    """Arayüzdeki şeritler için kanunun bütün maddeleri."""
+    return [Source(article=a["id"], title=a["title"], text=a["text"]) for a in load_articles()]
+
+
+@app.get("/articles/{article_id}/similar")
+def similar(article_id: str, request: Request) -> list[str]:
+    """Bir maddeye anlamca en yakın maddelerin numaraları."""
+    if article_id not in {a["id"] for a in load_articles()}:
+        raise HTTPException(404, "Böyle bir madde yok.")
+    return request.app.state.search.similar(article_id)
 
 
 @app.get("/health")

@@ -37,3 +37,8 @@ def test_extra_queries_change_order_but_not_scores():
     results = search.find("Hafta tatili", extra=["mola", "mola süresi"])
     assert [r.id for r in results] == ["68", "46"]
     assert results[0].score == 0.0  # puan yine asıl sorunun puanı
+
+
+def test_similar_ranks_other_articles():
+    articles = [*ARTICLES, {"id": "69", "title": "Gece", "text": "Gece çalışmasında mola verilir."}]
+    assert Search(articles, FakeModel()).similar("68") == ["69", "46"]  # kendisi listede yok

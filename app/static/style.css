@@ -1,0 +1,115 @@
+/* Fikir: masadaki fihrist. Solda kanunun bölümleri, sağdaki beyaz sayfada o bölümün maddeleri. */
+@font-face { font-family: Anybody; src: url(fonts/anybody-latin-ext-standard-normal.woff2) format("woff2"); font-weight: 100 900; font-stretch: 50% 150%; font-display: swap; unicode-range: U+0100-02FF, U+1E00-1EFF, U+20A0-20CF; }
+@font-face { font-family: Anybody; src: url(fonts/anybody-latin-standard-normal.woff2) format("woff2"); font-weight: 100 900; font-stretch: 50% 150%; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+2000-206F; }
+@font-face { font-family: Literata; src: url(fonts/literata-latin-ext-wght-normal.woff2) format("woff2"); font-weight: 200 900; font-display: swap; unicode-range: U+0100-02FF, U+1E00-1EFF, U+20A0-20CF; }
+@font-face { font-family: Literata; src: url(fonts/literata-latin-wght-normal.woff2) format("woff2"); font-weight: 200 900; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+2000-206F; }
+
+:root {
+  --pink: #f5b3c4;
+  --pink-shade: #e795ab;
+  --green: #0f4033;
+  --green-deep: #0a2f26;
+  --marker: #ffd83d;
+  --paper: #fff;
+  --side: clamp(1.25rem, 5vw, 5rem);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--green); color: var(--green); font: 1.0625rem/1.6 Literata, Georgia, serif; }
+/* Anybody yalnızca büyük yazıda: küçükken i ile ı birbirine benziyor */
+textarea, h1, h2, #ask, .chapters button { font-family: Anybody, "Arial Narrow", sans-serif; }
+button { font-family: inherit; }
+button { cursor: pointer; color: inherit; }
+:focus-visible { outline: 3px solid var(--green); outline-offset: 3px; }
+
+.notice { background: var(--pink); padding: 1.75rem var(--side) 1.75rem; }
+header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .25rem 2rem; }
+h1 { margin: 0; font-size: 1.375rem; font-weight: 800; font-stretch: 125%; line-height: 1.2; }
+header p { margin: 0; }
+
+form { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 0 2rem; margin-top: clamp(2.5rem, 9vh, 6rem); }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* Henüz soru sorulmadıysa pembe alan ekranı doldurur */
+.fresh .notice { flex: 1; display: flex; flex-direction: column; }
+.fresh main { margin: auto 0; padding: 2rem 0; }
+.fresh form { margin-top: 0; }
+textarea { width: 100%; padding: 0 0 .1em; border: 0; border-bottom: 4px solid var(--green); border-radius: 0; background: none; color: var(--green); resize: none; overflow: hidden; font-size: clamp(2.1rem, 5.6vw, 5rem); font-weight: 850; font-stretch: 78%; line-height: 1.08; letter-spacing: -.01em; }
+textarea::placeholder { color: var(--green); opacity: .62; font-weight: 300; }
+textarea:focus { outline: 0; border-bottom-width: 8px; margin-bottom: -4px; }
+#ask { padding: .55em 1.1em .5em; border: 0; background: var(--green); color: var(--pink); font-size: 1.625rem; font-weight: 800; font-stretch: 125%; }
+#ask:hover { background: var(--green-deep); color: var(--marker); }
+#ask:active { transform: translateY(2px); }
+#ask:disabled { cursor: progress; }
+.examples { display: flex; flex-wrap: wrap; gap: .35rem 1.5rem; margin-top: 1.25rem; }
+.examples button { padding: .15rem 0; border: 0; background: none; font-size: 1.0625rem; text-align: left; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .25em; }
+.examples button:hover { text-decoration-color: #fff; text-decoration-thickness: 4px; }
+
+/* Fihrist */
+.law { --index: calc(var(--side) + 16rem); display: grid; grid-template-columns: var(--index) minmax(0, 1fr); background: linear-gradient(90deg, var(--pink) var(--index), var(--paper) 0); border-top: 2px solid var(--green); }
+.chapters { display: flex; flex-direction: column; padding-left: var(--side); }
+.chapters button { height: 3.1rem; padding: .1rem 1rem 0 0; border: 0; border-bottom: 2px solid var(--green); background: none; font-size: 1.25rem; font-weight: 750; font-stretch: 88%; text-align: left; white-space: nowrap; }
+.chapters button:last-child { border-bottom: 0; }
+.chapters button:hover { background: #fbd3dd; }
+.chapters button.open { margin-left: -1rem; padding-left: 1rem; background: var(--paper); }
+.titles { columns: 3 17rem; column-gap: 2.5rem; padding: 1.25rem var(--side) 1.5rem 2.25rem; }
+.titles button, .near button { display: flex; gap: .75rem; align-items: baseline; width: 100%; padding: .15rem .5rem; border: 0; background: none; color: #14241f; font-size: 1.0625rem; line-height: 1.35; text-align: left; break-inside: avoid; }
+.titles b, .near b { flex: none; min-width: 1.9rem; font-family: Anybody, sans-serif; font-size: 1.1875rem; font-weight: 800; font-stretch: 72%; }
+.titles button:hover { background: #fbd3dd; }
+.titles button.on { background: var(--marker); }
+.law :focus-visible { outline-offset: -3px; }
+.busy .chapters button { animation: leaf 1.75s infinite; animation-delay: calc(var(--n) * .25s); }
+@keyframes leaf { 0%, 14% { background: var(--marker); } 15%, 100% { background: none; } }
+
+/* Soru sorulmadan önce açık bölümün adı sarı; cevap gelince sarı yalnızca kaynağı gösterir */
+.fresh .chapters button.open { background: var(--marker); }
+.fresh .titles button:hover { background: #ffeb96; }
+.fresh.busy .chapters button.open { background: var(--paper); }
+
+/* Cevap solda, kanun metni sağda */
+.desk { flex: 1; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 2rem clamp(2rem, 5vw, 5rem); align-items: start; padding: 3rem var(--side) 4rem; color: #fbdfe6; }
+.reply { position: sticky; top: 2rem; }
+.reply:focus { outline: 0; }
+.reply p { margin: 0 0 1.25rem; max-width: 38rem; }
+.reply .asked { font-weight: 700; color: var(--pink); }
+.reply .answer { font-size: clamp(1.25rem, 1.9vw, 1.5625rem); line-height: 1.5; color: #fff; }
+.reply .check { padding-left: 1rem; border-left: 6px solid var(--marker); }
+.back + .near { margin-top: 2.5rem; }
+.near { max-width: 34rem; }
+.near h2 { margin: 0 0 1rem; color: var(--pink); font-size: 1.75rem; font-weight: 800; font-stretch: 88%; }
+.near button { padding: .6rem .5rem .6rem 0; border-top: 1px solid #3d6b5d; color: #fff; font-size: 1.1875rem; }
+.near button:hover { color: var(--marker); }
+.near b { min-width: 2.6rem; font-size: 1.375rem; }
+.sheets { display: grid; gap: 1.5rem; }
+.reply[hidden] + .sheets { grid-column: 1 / -1; width: min(100%, 48rem); }
+.sheet { background: var(--paper); color: #14241f; padding: 1.75rem clamp(1.25rem, 3vw, 2.5rem) 2rem; }
+.sheet h2 { display: flex; gap: 1rem; align-items: baseline; margin: 0 0 1rem; color: var(--green); font-size: 1.375rem; font-weight: 750; line-height: 1.2; }
+.sheet h2 b { font-size: 3.25rem; font-weight: 900; font-stretch: 70%; line-height: .9; white-space: nowrap; }
+.sheet .text { max-height: 65vh; overflow-y: auto; max-width: 42rem; }
+.sheet .text p { margin: 0 0 .7rem; }
+.sheet .text p.item { padding-left: 1.5rem; text-indent: -1.5rem; }
+mark { background: var(--marker); color: inherit; }
+.desk .back { padding: .5rem 1rem; border: 2px solid var(--pink); background: none; color: var(--pink); font-weight: 700; font-size: 1rem; }
+.desk .back:hover { background: var(--pink); color: var(--green); }
+.desk :focus-visible, footer :focus-visible { outline-color: var(--marker); }
+
+footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem 2rem; padding: 1rem var(--side); background: var(--green-deep); color: var(--pink); font-size: .9375rem; }
+footer p { margin: 0; }
+footer a { color: inherit; }
+
+@media (max-width: 52rem) {
+  form { grid-template-columns: 1fr; gap: 1.25rem 0; }
+  #ask { justify-self: start; }
+  .examples { flex-direction: column; }
+  .desk { grid-template-columns: minmax(0, 1fr); }
+  .reply { position: static; }
+  .reply:has(.near) { order: 1; } /* telefonda önce madde, sonra yakınları */
+  .sheet .text { max-height: none; }
+  .law { display: block; background: var(--paper); }
+  .chapters { flex-direction: row; overflow-x: auto; padding: 0 var(--side); background: var(--pink); }
+  .chapters button, .chapters button.open { flex: none; margin: 0; padding: .1rem 1rem 0; border: 0; }
+  .titles { padding: 1rem calc(var(--side) - .5rem); }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}

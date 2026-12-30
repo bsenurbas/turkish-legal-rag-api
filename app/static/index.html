@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>İş Kanunu'na sor</title>
+  <meta name="description" content="İş Kanunu sorunu yaz, cevabı kanun maddesinin kendi metniyle yan yana gör.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path fill='%23f5b3c4' d='M0 0h16v7H0z'/><path fill='%23f5b3c4' d='M0 7h3v6H0zM4 7h3v4H4zM12 7h4v5h-4z'/><path fill='%23ffd83d' d='M8 7h3v9H8z'/></svg>">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="fresh">
+  <div class="notice">
+    <header>
+      <h1>İş Kanunu'na sor</h1>
+      <p>Cevabı, dayandığı maddenin kendi metniyle yan yana görürsün.</p>
+    </header>
+
+    <main>
+      <form id="form">
+        <label for="question" class="unseen">Sorunu yaz</label>
+        <textarea id="question" rows="1" minlength="3" maxlength="500" required placeholder="Ne sormak istiyorsun?" autofocus></textarea>
+        <button type="submit" id="ask">Sor</button>
+      </form>
+      <div class="examples" id="examples">
+        <span>Örnek sorular:</span>
+        <button type="button">Molalar kaç dakika?</button>
+        <button type="button">Patronum beni dinlemeden işten çıkarabilir mi?</button>
+        <button type="button">İzne çıkmadan izin paramı alabilir miyim?</button>
+      </div>
+    </main>
+  </div>
+
+  <section class="desk" id="desk" aria-label="Cevap ve kanun metni" hidden>
+    <div class="reply" id="reply" tabindex="-1" aria-live="polite" hidden></div>
+    <div class="sheets" id="sheets" hidden></div>
+  </section>
+
+  <nav class="law" aria-label="Kanunun bölümleri ve maddeleri">
+    <div class="chapters" id="chapters"></div>
+    <div class="titles" id="titles"></div>
+  </nav>
+
+  <footer>
+    <p>4857 sayılı İş Kanunu. Bilgi amaçlıdır, hukuki danışmanlık değildir.</p>
+    <a href="/docs">API belgeleri</a>
+  </footer>
+  <script src="/static/app.js"></script>
+</body>
+</html>
