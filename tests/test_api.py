@@ -3,6 +3,7 @@ from fastapi.testclient import TestClient
 
 from app import api
 from app.answer import Answer
+from app.cache import AnswerCache
 from app.llm import LLMError
 from app.search import Result
 
@@ -11,6 +12,7 @@ RESULT = Result("68", "Ara dinlenmesi", "Onbeş dakika.", 0.6)
 
 @pytest.fixture
 def client(monkeypatch):
+    api.app.state.cache = AnswerCache()
     api.app.state.search = None  # gerçek model yüklenmez, answer fonksiyonu da sahte
     monkeypatch.setattr(api, "answer", lambda q, s: Answer(True, "15 dakika.", ["68"], [RESULT], "gizli gerekçe", 0.6, "Evet."))
     return TestClient(api.app)
@@ -73,3 +75,15 @@ def test_similar_articles(client):
     assert client.get("/articles/68/similar").json() == ["67", "63"]
     assert client.get("/articles/1475%2F14/similar").status_code == 200  # numarada eğik çizgi var
     assert client.get("/articles/999/similar").status_code == 404
+
+
+def test_same_question_is_answered_from_cache_even_if_llm_is_down(client, monkeypatch):
+    first = client.post("/ask", json={"question": "Molalar kaç dakika?"}).json()
+
+    def broken(question, search):
+        raise LLMError("yoğun")
+
+    monkeypatch.setattr(api, "answer", broken)
+    second = client.post("/ask", json={"question": "molalar kaç dakika"}).json()
+    assert (first["cached"], second["cached"]) == (False, True)
+    assert second["answer"] == first["answer"]

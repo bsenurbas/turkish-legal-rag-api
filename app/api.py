@@ -12,6 +12,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from app.answer import answer
+from app.cache import AnswerCache
 from app.llm import LLMError
 from app.search import Search, load_articles
 
@@ -21,6 +22,7 @@ DISCLAIMER = "Bu cevap bilgi amaçlıdır, hukuki danışmanlık değildir. Kara
 
 @asynccontextmanager
 async def lifespan(app):
+    app.state.cache = AnswerCache()
     app.state.search = Search(load_articles())  # yavaş; servis açılırken yalnızca bir kez yapılır
     yield
 
@@ -48,6 +50,7 @@ class Reply(BaseModel):
     short_answer: str  # tek cümle; cevap bulunamadıysa boş
     answer: str
     sources: list[Source]
+    cached: bool = False  # cevap önbellekten mi geldi?
     disclaimer: str = DISCLAIMER
 
 
@@ -77,12 +80,17 @@ def health():
 
 @app.post("/ask", responses={503: {"description": "Dil modeli şu anda cevap veremiyor"}})
 def ask(body: Question, request: Request) -> Reply:
-    try:
-        result = answer(body.question, request.app.state.search)
-    except LLMError as error:
-        # Ayrıntı kullanıcıya gösterilmez, sunucu kaydına yazılır
-        print("Dil modeli hatası:", error)
-        raise HTTPException(503, "Şu anda cevap üretilemiyor, lütfen biraz sonra tekrar deneyin.")
+    cache = request.app.state.cache
+    result = cache.get(body.question)
+    cached = result is not None
+    if not cached:
+        try:
+            result = answer(body.question, request.app.state.search)
+        except LLMError as error:
+            # Ayrıntı kullanıcıya gösterilmez, sunucu kaydına yazılır
+            print("Dil modeli hatası:", error)
+            raise HTTPException(503, "Şu anda cevap üretilemiyor, lütfen biraz sonra tekrar deneyin.")
+        cache.put(body.question, result)
     articles = {r.id: r for r in result.results}
     sources = [Source(article=s, title=articles[s].title, text=articles[s].text) for s in result.sources]
-    return Reply(found=result.found, short_answer=result.short, answer=result.text, sources=sources)
+    return Reply(found=result.found, short_answer=result.short, answer=result.text, sources=sources, cached=cached)
