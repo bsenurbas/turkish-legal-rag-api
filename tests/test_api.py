@@ -1,3 +1,4 @@
+import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
@@ -12,7 +13,7 @@ RESULT = Result("68", "Ara dinlenmesi", "Onbeş dakika.", 0.6)
 
 @pytest.fixture
 def client(monkeypatch):
-    api.app.state.cache = AnswerCache()
+    api.app.state.cache = AnswerCache(lambda text: np.array([1.0]), known=["Molalar kaç dakika?"])
     api.app.state.search = None  # gerçek model yüklenmez, answer fonksiyonu da sahte
     monkeypatch.setattr(api, "answer", lambda q, s: Answer(True, "15 dakika.", ["68"], [RESULT], "gizli gerekçe", 0.6, "Evet."))
     return TestClient(api.app)
@@ -87,3 +88,13 @@ def test_same_question_is_answered_from_cache_even_if_llm_is_down(client, monkey
     second = client.post("/ask", json={"question": "molalar kaç dakika"}).json()
     assert (first["cached"], second["cached"]) == (False, True)
     assert second["answer"] == first["answer"]
+
+
+def test_similar_question_is_only_suggested(client):
+    ask = {"question": "Molalar kaç dakika?"}
+    other = {"question": "Mola süresi ne kadar?"}
+    assert client.post("/suggest", json=other).json() == []  # henüz hazır cevap yok
+    client.post("/ask", json=ask)
+    assert client.post("/suggest", json=other).json() == ["Molalar kaç dakika?"]
+    assert client.post("/suggest", json=ask).json() == []  # aynı soru, öneriye gerek yok
+    assert client.post("/ask", json=other).json()["cached"] is False  # kendiliğinden hazır cevap verilmez

@@ -17,3 +17,7 @@ LLM_URL = f"https://generativelanguage.googleapis.com/v1beta/models/{LLM_MODEL}:
 
 # Model cevaptan önce ne kadar düşünsün: minimal, low, medium, high. Boşsa modelin kendi varsayılanı.
 LLM_THINKING = os.getenv("LLM_THINKING", "")
+
+# "Şunu mu demek istedin?" önerisi: soru en az bu kadar benziyorsa gösterilir, kararı kullanıcı verir.
+MIN_SUGGESTION = 0.70
+MAX_SUGGESTIONS = 2

@@ -38,3 +38,12 @@ yansıtıyor. Aramada bu sorun değil: iki soru da aynı maddeyi bulmalı, cevab
 
 **Sınırlılık:** Cevabı aynı çiftlerin biri günlük dilde, diğeri kanun dilinde; bu onların puanını düşürüyor. Günlük dilde
 yazılmış eş anlamlı sorular daha yüksek çıkabilir. Yine de 0.982'lik ters çift, güvenli bir eşik bırakmıyor.
+
+## Öneri: "Şunu mu demek istedin?"
+Benzer soruya kendiliğinden cevap verilmiyor, ama cevabı hazırsa öneriliyor; aynı soru olup olmadığına kullanıcı karar
+veriyor. İstemezse kendi sorusu normal yoldan soruluyor.
+
+- **Eşik 0.70:** Cevabı aynı 7 çiftin 6'sını yakalıyor. Aynı 14 çifte bakılarak seçildi. Yanlış öneri burada yanlış cevap
+  değil, fazladan bir tık demek.
+- **Gizlilik:** Yalnızca test setimizdeki sorular önerilir. Başka bir kullanıcının sorusu kimseye gösterilmez, çünkü kişisel
+  bilgi içerebilir.

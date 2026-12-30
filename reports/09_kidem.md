@@ -156,3 +156,16 @@ Notun etkisi bu veriyle bilinmiyor. Aynı kuşku önceki sürümler için de ge�
 olabilir.
 
 `medium` ölçümü, K1'in dördüncü denemesinden sonra Gemini yoğunluğu (503) yüzünden durdu.
+
+## Yazıyla uydurulan sayı: "dörtyüz saat" (2026-12-30)
+Buse arayüzü denerken "Mola süresi ne kadar?" sorusunun kısa cevabında **"dörtyüz saat veya daha kısa işlerde onbeş dakika"**
+çıktı. Doğrusu dört saat; ayrıntıda doğru yazıyordu. Sayı kontrolü yalnızca üç ve daha çok haneli **rakamlara** baktığı için
+kaçırdı.
+
+**Düzeltme** (`app/numbers.py`): Rakamla ve yazıyla yazılan sayılar aynı değere çevrilip karşılaştırılıyor (15 = onbeş = on
+beş). Cevapta, maddelerde ve soruda olmayan bir sayı varsa cevap bir kez daha isteniyor, yine varsa verilmiyor.
+
+**Kontrol:** Kayıtlı 382 cevapta denendi. Yanlış alarm yok; yalnızca v1'de zaten bilinen 4357 hatasını işaretledi.
+
+**Sınırlılık:** 10'dan küçük tam sayılara bakılmıyor, çünkü "bir", "altı" ve "yedi" sayı dışında da kullanılıyor. Maddede
+geçen ama yanlış yerde kullanılan sayı da (V17'deki gibi) yakalanamaz.

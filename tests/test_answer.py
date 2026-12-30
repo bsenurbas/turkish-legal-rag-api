@@ -1,4 +1,4 @@
-from app.answer import answer, build_schema, lacks_turkish_letters, unknown_numbers
+from app.answer import answer, build_schema, lacks_turkish_letters
 from app.config import OUT_OF_SCOPE
 from app.llm import LLMError
 from app.search import Result
@@ -42,11 +42,6 @@ def test_answer_without_valid_source_is_rejected():
 def test_schema_only_allows_found_articles():
     schema = build_schema(FakeSearch(0.6).results)
     assert schema["properties"]["kaynaklar"]["items"]["enum"] == ["68"]
-
-
-def test_unknown_number_is_detected():
-    assert unknown_numbers("4357 sayılı Kanun", "SORU 4735 sayılı kanun") == {"4357"}
-    assert unknown_numbers("4735 sayılı Kanun, 15 gün", "4735 sayılı kanun, onbeş gün") == set()
 
 
 def replies(*texts):
@@ -98,3 +93,8 @@ def test_score_is_the_original_questions_score():
 
     result = answer("Soru", Reordered(0.6), fake_llm(True, ["68"]), rewriter=lambda q: ["çeviri"])
     assert result.score == 0.6
+
+
+def test_wrong_number_in_short_answer_is_caught():
+    wrong = {"gerekce": "g", "bulundu": True, "kisa_cevap": "Dörtyüz saate kadar onbeş dakika.", "cevap": "Mola.", "kaynaklar": ["68"]}
+    assert not answer("Soru", FakeSearch(0.6), lambda *args: wrong).found

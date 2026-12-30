@@ -183,14 +183,52 @@ function setBusy(busy) {
   for (const b of $("examples").querySelectorAll("button")) b.disabled = busy;
 }
 
+const post = (path, question) =>
+  fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question }) });
+
+// Benzer bir sorunun cevabı hazırsa önce onu önerir. Benzer soruların cevabı ters olabileceği için kararı kullanıcı verir.
 async function ask(question) {
   setBusy(true);
+  let similar = [];
   try {
-    const response = await fetch("/ask", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ question }),
-    });
+    const response = await post("/suggest", question);
+    if (response.ok) similar = await response.json();
+  } catch {
+    // Öneri gelmezse soru normal yoldan sorulur
+  }
+  setBusy(false);
+  if (similar.length) showSuggestions(question, similar);
+  else await send(question);
+}
+
+function showSuggestions(question, similar) {
+  answered = null;
+  const choice = (text, className, onclick) => {
+    const button = el("button", className, text);
+    button.type = "button";
+    button.onclick = onclick;
+    return button;
+  };
+  const choices = el("div", "choices");
+  choices.append(...similar.map((text) => choice(text, "similar", () => {
+    $("question").value = text;
+    fitQuestion();
+    send(text);
+  })));
+  choices.append(choice("Hayır, kendi sorumu sor", "back", () => send(question)));
+  show([
+    el("p", "asked", question),
+    el("p", "answer", "Şunu mu demek istedin?"),
+    el("p", "", "Cevabı hazır, hemen görebilirsin. Küçük bir fark cevabı değiştirebilir, sorunla aynı olduğundan emin ol."),
+    choices,
+  ], [], []);
+  $("reply").focus({ preventScroll: true });
+}
+
+async function send(question) {
+  setBusy(true);
+  try {
+    const response = await post("/ask", question);
     const reply = await response.json();
     if (response.ok) {
       answered = { question, reply };

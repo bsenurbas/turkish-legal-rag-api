@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 
 from app.config import OUT_OF_SCOPE, REWRITE
 from app.llm import LLMError, ask_llm
+from app.numbers import invented
 from app.rewrite import rewrite
 from app.search import in_scope
 
@@ -62,11 +63,6 @@ def build_schema(results):
     }
 
 
-def unknown_numbers(text, prompt):
-    """Cevapta geçen ama maddelerde ve soruda olmayan sayılar, örneğin 4735 yerine yazılan 4357."""
-    return set(re.findall(r"\d{3,}", text)) - set(re.findall(r"\d{3,}", prompt))
-
-
 def lacks_turkish_letters(text):
     """Model bazen "ücret" yerine "ucret" yazıyor. Uzun bir Türkçe metinde bu harfler mutlaka sık geçer."""
     return len(text) > 40 and len(re.findall("[çğıöşüÇĞİÖŞÜ]", text)) / len(text) < 0.03
@@ -96,7 +92,7 @@ def answer(question, search, llm=ask_llm, rewriter=rewrite if REWRITE else None)
         if not reply["bulundu"] or not sources:  # 2. kontrol: model bulamadı ya da kaynak gösteremedi
             return Answer(False, OUT_OF_SCOPE, results=results, reason=reply["gerekce"], score=score)
         full = f"{reply['kisa_cevap']} {reply['cevap']}"
-        wrong = unknown_numbers(full, prompt)
+        wrong = invented(full, prompt)
         if wrong:  # 3. kontrol: cevaptaki sayılar gerçekten maddelerde var mı
             continue
         if attempt == 1 and lacks_turkish_letters(full):

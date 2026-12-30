@@ -77,6 +77,9 @@ textarea:focus { outline: 0; border-bottom-width: 8px; margin-bottom: -4px; }
 .reply .answer { font-size: clamp(1.4rem, 2.2vw, 1.875rem); line-height: 1.35; color: #fff; }
 .reply .detail { font-size: 1.1875rem; line-height: 1.55; color: #fff; }
 .reply .check { padding-left: 1rem; border-left: 6px solid var(--marker); }
+.choices { display: grid; justify-items: start; gap: .75rem; }
+.desk .similar { padding: .6rem 1rem; border: 0; background: var(--marker); color: var(--green); font-size: 1.1875rem; font-weight: 700; text-align: left; }
+.desk .similar:hover { background: #fff; }
 .back + .near { margin-top: 2.5rem; }
 .near { max-width: 34rem; }
 .near h2 { margin: 0 0 1rem; color: var(--pink); font-size: 1.75rem; font-weight: 800; font-stretch: 88%; }

@@ -22,8 +22,9 @@ DISCLAIMER = "Bu cevap bilgi amaçlıdır, hukuki danışmanlık değildir. Kara
 
 @asynccontextmanager
 async def lifespan(app):
-    app.state.cache = AnswerCache()
-    app.state.search = Search(load_articles())  # yavaş; servis açılırken yalnızca bir kez yapılır
+    search = Search(load_articles())  # yavaş; servis açılırken yalnızca bir kez yapılır
+    app.state.search = search
+    app.state.cache = AnswerCache(lambda text: search.encode([text])[0])
     yield
 
 
@@ -76,6 +77,12 @@ def similar(article_id: str, request: Request) -> list[str]:
 @app.get("/health")
 def health():
     return {"status": "ok"}
+
+
+@app.post("/suggest")
+def suggest(body: Question, request: Request) -> list[str]:
+    """Cevabı hazır olan benzer sorular. Dil modelini çağırmaz."""
+    return request.app.state.cache.suggest(body.question)
 
 
 @app.post("/ask", responses={503: {"description": "Dil modeli şu anda cevap veremiyor"}})
