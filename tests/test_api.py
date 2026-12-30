@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 from app import api
 from app.answer import Answer
 from app.cache import AnswerCache
-from app.llm import LLMError
+from app.llm import DailyLimitError, LLMError
 from app.search import Result
 
 RESULT = Result("68", "Ara dinlenmesi", "Onbeş dakika.", 0.6)
@@ -15,7 +15,7 @@ RESULT = Result("68", "Ara dinlenmesi", "Onbeş dakika.", 0.6)
 def client(monkeypatch):
     api.app.state.cache = AnswerCache(lambda text: np.array([1.0]), known=["Molalar kaç dakika?"])
     api.app.state.search = None  # gerçek model yüklenmez, answer fonksiyonu da sahte
-    monkeypatch.setattr(api, "answer", lambda q, s: Answer(True, "15 dakika.", ["68"], [RESULT], "gizli gerekçe", 0.6, "Evet."))
+    monkeypatch.setattr(api, "answer", lambda q, s, *args: Answer(True, "15 dakika.", ["68"], [RESULT], "gizli gerekçe", 0.6, "Evet."))
     return TestClient(api.app)
 
 
@@ -38,7 +38,7 @@ def test_bad_questions_are_rejected(client, body):
 
 
 def test_llm_error_becomes_503_without_details(client, monkeypatch):
-    def broken(question, search):
+    def broken(question, search, *args):
         raise LLMError("gizli ayrıntı")
 
     monkeypatch.setattr(api, "answer", broken)
@@ -64,7 +64,8 @@ def test_page_and_its_files_are_served(client):
 def test_all_articles_are_listed(client):
     articles = client.get("/articles").json()
     assert len(articles) == 120
-    assert {"article", "title", "text"} == set(articles[0])
+    assert {"article", "title", "text", "our_title"} == set(articles[0])
+    assert all(a["title"] or a["our_title"] for a in articles)  # arayüzde başlıksız madde kalmaz
 
 
 def test_similar_articles(client):
@@ -81,7 +82,7 @@ def test_similar_articles(client):
 def test_same_question_is_answered_from_cache_even_if_llm_is_down(client, monkeypatch):
     first = client.post("/ask", json={"question": "Molalar kaç dakika?"}).json()
 
-    def broken(question, search):
+    def broken(question, search, *args):
         raise LLMError("yoğun")
 
     monkeypatch.setattr(api, "answer", broken)
@@ -98,3 +99,13 @@ def test_similar_question_is_only_suggested(client):
     assert client.post("/suggest", json=other).json() == ["Molalar kaç dakika?"]
     assert client.post("/suggest", json=ask).json() == []  # aynı soru, öneriye gerek yok
     assert client.post("/ask", json=other).json()["cached"] is False  # kendiliğinden hazır cevap verilmez
+
+
+def test_daily_limit_has_its_own_message(client, monkeypatch):
+    def full(*args):
+        raise DailyLimitError("doldu")
+
+    monkeypatch.setattr(api, "answer", full)
+    reply = client.post("/ask", json={"question": "Molalar kaç dakika?"})
+    assert reply.status_code == 503
+    assert "yarın" in reply.json()["detail"]

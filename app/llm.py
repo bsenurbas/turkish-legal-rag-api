@@ -1,17 +1,22 @@
 """Gemini API ile konuşur. Anahtar koda yazılmaz, .env dosyasından okunur."""
 import json
 import os
+import time
 
 import httpx
 from dotenv import load_dotenv
 
-from app.config import LLM_MODEL, LLM_THINKING, LLM_URL
+from app.config import LLM_MODEL, LLM_THINKING, LLM_URL, RETRY_WAIT
 
 load_dotenv()
 
 
 class LLMError(Exception):
     """Dil modelinden cevap alınamadı."""
+
+
+class BusyError(LLMError):
+    """Servis o an yoğun; kısa süre sonra yeniden denemek işe yarayabilir."""
 
 
 class DailyLimitError(LLMError):
@@ -48,10 +53,29 @@ def ask_llm(system, user, schema):
     if response.status_code == 429:
         raise LLMError(f"Kullanım sınırına takıldık ({LLM_MODEL}). Biraz bekle ya da modeli değiştir.")
     if response.status_code == 503:
-        raise LLMError("Gemini şu an çok yoğun (503).")
+        raise BusyError("Gemini şu an çok yoğun (503).")
     if response.status_code != 200:
         raise LLMError(f"Gemini hata verdi ({response.status_code}): {response.text[:500]}")
     return read_json(response.json())
+
+
+def with_one_retry(llm=ask_llm, wait=RETRY_WAIT):
+    """Yoğunlukta bir kez bekleyip yeniden deneyen ask_llm. Her soru için yenisi oluşturulur.
+
+    Bir soruda birden fazla istek gider (çeviri ve cevap), ama toplam bekleme hakkı birdir: ekranda bekleyen biri var.
+    """
+    waits = [wait]
+
+    def call(*args):
+        try:
+            return llm(*args)
+        except BusyError:
+            if not waits:
+                raise
+            time.sleep(waits.pop())
+            return llm(*args)
+
+    return call
 
 
 def read_json(body):

@@ -37,8 +37,8 @@ function drawChapters() {
   }));
 }
 
-// Geçici maddelerin başlığı yok, onlarda metnin ilk kelimeleri gösterilir
-const titleOf = (a) => a.title || `${a.text.replace(/^\((Ek|Değişik)[^)]*\)\s*/, "").split(" ").slice(0, 6).join(" ")}…`;
+// Bazı maddelerin kanunda başlığı yok, onlara başlığı biz verdik (data/basliklar.json)
+const titleOf = (a) => a.title || a.our_title;
 
 function titleButton(a) {
   const button = el("button", marked.includes(a.article) ? "on" : "");
@@ -99,7 +99,7 @@ function sharedParts(text, answer) {
 function drawSheet(source, answer = "") {
   const sheet = el("article", "sheet");
   const heading = el("h2");
-  heading.append(el("b", "", articleName(source.article)), el("span", "", source.title || "Başlıksız madde"));
+  heading.append(el("b", "", articleName(source.article)), el("span", "", titleOf(articles.get(source.article))));
   const body = el("div", "text");
   body.tabIndex = 0;
   const parts = sharedParts(source.text, answer);
@@ -118,7 +118,9 @@ function drawSheet(source, answer = "") {
     line.append(source.text.slice(at, to));
     if (line.textContent.trim()) body.append(line);
   }
-  sheet.append(heading, body);
+  sheet.append(heading);
+  if (!source.title) sheet.append(el("p", "ours", "Bu maddenin kanunda başlığı yok, başlığı biz ekledik."));
+  sheet.append(body);
   return sheet;
 }
 
@@ -173,10 +175,22 @@ async function showArticle(id) {
 
 function showProblem(question, message) {
   answered = null;
-  show([el("p", "asked", question), el("p", "answer", message)], [], []);
+  const again = el("button", "back", "Yeniden dene");
+  again.type = "button";
+  again.onclick = () => send(question);
+  show([el("p", "asked", question), el("p", "answer", message), again], [], []);
 }
 
+let slowTimer; // cevap gecikirse kullanıcı sayfanın takıldığını sanmasın
+
 function setBusy(busy) {
+  clearTimeout(slowTimer);
+  $("status").textContent = "";
+  if (busy) {
+    slowTimer = setTimeout(() => {
+      $("status").textContent = "Normalden uzun sürüyor, dil modeli yoğun olabilir. Bekliyoruz.";
+    }, 6000);
+  }
   document.body.classList.toggle("busy", busy);
   $("ask").disabled = busy;
   $("ask").textContent = busy ? "Aranıyor" : "Sor";

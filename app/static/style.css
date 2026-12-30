@@ -45,6 +45,8 @@ textarea:focus { outline: 0; border-bottom-width: 8px; margin-bottom: -4px; }
 .examples button { padding: .15rem 0; border: 0; background: none; font-size: 1.0625rem; text-align: left; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .25em; }
 .examples button:hover { text-decoration-color: #fff; text-decoration-thickness: 4px; }
 
+.status { min-height: 1.6em; margin: .75rem 0 -1rem; }
+
 /* Fihrist */
 .law { --index: calc(var(--side) + 16rem); display: grid; grid-template-columns: var(--index) minmax(0, 1fr); background: linear-gradient(90deg, var(--pink) var(--index), var(--paper) 0); border-top: 2px solid var(--green); }
 .chapters { display: flex; flex-direction: column; padding-left: var(--side); }
@@ -91,6 +93,7 @@ textarea:focus { outline: 0; border-bottom-width: 8px; margin-bottom: -4px; }
 .sheet { --edge: clamp(1.25rem, 3vw, 2.5rem); background: var(--paper); color: #14241f; padding: 1.75rem var(--edge) 2rem; }
 .sheet h2 { display: flex; gap: 1rem; align-items: baseline; margin: 0 0 1rem; color: var(--green); font-size: 1.375rem; font-weight: 750; line-height: 1.2; }
 .sheet h2 b { font-size: 3.25rem; font-weight: 900; font-stretch: 70%; line-height: .9; white-space: nowrap; }
+.sheet .ours { margin: -.5rem 0 1rem; color: #4d6a60; font-size: .9375rem; }
 /* Kaydırma çubuğu yazının değil, kâğıdın sağ kenarında durur */
 .sheet .text { max-height: 65vh; overflow-y: auto; margin-right: calc(-1 * var(--edge) + .5rem); padding-right: calc(var(--edge) - .5rem); scrollbar-width: thin; scrollbar-color: var(--pink-shade) transparent; }
 .sheet .text p { margin: 0 0 .7rem; max-width: 42rem; }

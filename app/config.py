@@ -21,3 +21,5 @@ LLM_THINKING = os.getenv("LLM_THINKING", "")
 # "Şunu mu demek istedin?" önerisi: soru en az bu kadar benziyorsa gösterilir, kararı kullanıcı verir.
 MIN_SUGGESTION = 0.70
 MAX_SUGGESTIONS = 2
+
+RETRY_WAIT = 5  # dil modeli yoğunsa kullanıcıyı kaç saniye bekletip bir kez daha deneyelim

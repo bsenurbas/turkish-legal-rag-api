@@ -2,7 +2,7 @@ import httpx
 import pytest
 
 from app import llm
-from app.llm import DailyLimitError, LLMError, ask_llm, read_json
+from app.llm import BusyError, DailyLimitError, LLMError, ask_llm, read_json
 
 
 def fake_post(status, body):
@@ -67,3 +67,39 @@ def test_thinking_level_is_sent_only_when_set(monkeypatch):
         llm.ask_llm("s", "u", {})
     assert "thinkingConfig" not in sent[0]
     assert sent[1]["thinkingConfig"] == {"thinkingLevel": "medium"}
+
+
+def busy_then(*replies):
+    left = list(replies)
+
+    def fake(*args):
+        reply = left.pop(0)
+        if isinstance(reply, Exception):
+            raise reply
+        return reply
+
+    return fake
+
+
+def test_busy_service_is_tried_once_more(monkeypatch):
+    waited = []
+    monkeypatch.setattr(llm.time, "sleep", waited.append)
+    call = llm.with_one_retry(busy_then(BusyError("yoğun"), "cevap"), wait=5)
+    assert call("s", "u", {}) == "cevap"
+    assert waited == [5]
+
+
+def test_one_question_waits_only_once(monkeypatch):
+    waited = []
+    monkeypatch.setattr(llm.time, "sleep", waited.append)
+    call = llm.with_one_retry(busy_then(BusyError("1"), "çeviri", BusyError("2")), wait=5)
+    assert call() == "çeviri"
+    with pytest.raises(BusyError):
+        call()
+    assert waited == [5]
+
+
+def test_other_errors_are_not_retried(monkeypatch):
+    monkeypatch.setattr(llm.time, "sleep", lambda seconds: pytest.fail("beklememeliydi"))
+    with pytest.raises(DailyLimitError):
+        llm.with_one_retry(busy_then(DailyLimitError("doldu")))()

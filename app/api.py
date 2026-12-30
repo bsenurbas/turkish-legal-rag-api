@@ -3,6 +3,7 @@
 Çalıştırma: uvicorn app.api:app
 Arayüz: http://localhost:8000  |  Deneme sayfası: http://localhost:8000/docs
 """
+import json
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -13,8 +14,10 @@ from pydantic import BaseModel, Field
 
 from app.answer import answer
 from app.cache import AnswerCache
-from app.llm import LLMError
-from app.search import Search, load_articles
+from app.config import REWRITE
+from app.llm import DailyLimitError, LLMError, with_one_retry
+from app.rewrite import rewrite
+from app.search import DATA, Search, load_articles
 
 STATIC = Path(__file__).parent / "static"
 DISCLAIMER = "Bu cevap bilgi amaçlıdır, hukuki danışmanlık değildir. Kararınızdan önce bir uzmana danışın."
@@ -44,6 +47,10 @@ class Source(BaseModel):
     text: str  # kullanıcı cevabı maddenin kendisiyle karşılaştırabilsin
 
 
+class Article(Source):
+    our_title: str = ""  # kanunda başlık yoksa bizim verdiğimiz; aramada kullanılmaz
+
+
 class Reply(BaseModel):
     """Dönen cevap. Modelin gerekçesi (reason) bilerek yok, o yalnızca bizim için."""
 
@@ -61,9 +68,10 @@ def page():
 
 
 @app.get("/articles")
-def articles() -> list[Source]:
-    """Arayüzdeki şeritler için kanunun bütün maddeleri."""
-    return [Source(article=a["id"], title=a["title"], text=a["text"]) for a in load_articles()]
+def articles() -> list[Article]:
+    """Arayüzdeki fihrist için bütün maddeler."""
+    ours = json.loads((DATA / "basliklar.json").read_text(encoding="utf-8"))
+    return [Article(article=a["id"], title=a["title"], text=a["text"], our_title=ours.get(a["id"], "")) for a in load_articles()]
 
 
 @app.get("/articles/{article_id:path}/similar")
@@ -92,7 +100,12 @@ def ask(body: Question, request: Request) -> Reply:
     cached = result is not None
     if not cached:
         try:
-            result = answer(body.question, request.app.state.search)
+            llm = with_one_retry()
+            rewriter = (lambda question: rewrite(question, llm)) if REWRITE else None
+            result = answer(body.question, request.app.state.search, llm, rewriter)
+        except DailyLimitError as error:
+            print("Dil modeli hatası:", error)
+            raise HTTPException(503, "Bugünkü soru sınırı doldu, yarın yeniden deneyin. Maddeleri fihristten okuyabilirsiniz.")
         except LLMError as error:
             # Ayrıntı kullanıcıya gösterilmez, sunucu kaydına yazılır
             print("Dil modeli hatası:", error)
