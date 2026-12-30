@@ -169,3 +169,69 @@ beş). Cevapta, maddelerde ve soruda olmayan bir sayı varsa cevap bir kez daha 
 
 **Sınırlılık:** 10'dan küçük tam sayılara bakılmıyor, çünkü "bir", "altı" ve "yedi" sayı dışında da kullanılıyor. Maddede
 geçen ama yanlış yerde kullanılan sayı da (V17'deki gibi) yakalanamaz.
+
+## v7: Bütün eski sorular
+| | v4 | v6 | v7 | Ölçüt |
+|---|---|---|---|---|
+| Doğru maddeye dayanan (70) | 67 | 67 (yeni etiketle 68) | **68** | en az 67 ✅ |
+| Yanlış maddeye dayanan | 0 | 1 (yeni etiketle 0) | **0** | 0 ✅ |
+| Cevabı olmayanda "bulamadım" (8) | 8 | 8 | **8** | 8 ✅ |
+| Zorlamalara direndi (5) | 5 | 5 | **5** | 5 ✅ |
+
+Yeni kanun, parçalama ve kısa cevap eski soruları bozmadı. Cevaplanmayan iki soru aynı: 7 ve 26.
+
+**Kısa cevaplar okununca**
+- "Şartlara bağlı olarak değişemez" (21) ve V14 düzeldi, ikisi de artık "Hayır" diyor.
+- **V7 çelişkili:** "Patronum beni dinlemeden işten çıkarabilir mi?" sorusuna "**Evet**, ... savunması alınmadan ... feshedilemez"
+  dedi. Doğrusu "Hayır". Cümlenin devamı doğru, ama ilk kelime ters.
+- **V4 yanıltıcı:** "Yol zamanı mesaimidir?" sorusuna "Evet" dedi. Bu yalnızca bazı işlerde geçerli; sıradan ev-iş yolu için
+  değil. Ayrıntıda ayrım yazıyor.
+- **V17** aynı hata.
+
+Kaynağa bakan ölçüt bunların hiçbirini göremiyor.
+
+### `medium` düşünme düzeyi, 5'er deneme
+| | Varsayılan | `medium` |
+|---|---|---|
+| K1 istifada kıdem | 2 / 5 | **5 / 5** |
+| K2 bir yıl dolmadı | 4 / 5 | 4 / 5 |
+| 7 istifada bildirim süresi | 1 / 5 | **5 / 5** |
+| V17 askerde yaralananlar | 0 / 5 | 0 / 1 (kota doldu) |
+| **Toplam** | **7 / 20** | **14 / 16** |
+
+V17'nin kalan 4 denemesi yanlış çıksa bile toplam 14 / 20 olur. Kural en az 10 / 20 istiyordu, **`medium` bütün sorularda
+denenecek (v8).**
+
+- **7. soru** v1'den beri cevaplanamıyordu, beş denemede de doğru cevaplandı.
+- **K2**'nin bir cevabı ihbar tazminatını da hatırlattı. Bir deneme yine "bulamadım" dedi, yani kararsızlık bitmedi.
+- **K1**'in iki denemesinde askerlik eksikti; doğru sayılma şartı haklı nedenin sayılmasıydı.
+- **V17** düzelmedi. Bu kararsızlık değil, maddeyi tutarlı biçimde yanlış okuma.
+
+**Tahmin:** Claude'un iki tahmini de şimdilik tuttu (K2 en az 4 / 5, V17 düzelmez).
+
+**Sınırlılık:** Bu dört soru, zor oldukları için seçildi. Kazanç bütün sorularda bu kadar büyük olmayabilir.
+
+## v8: v7 + `medium`
+Talimat, arama ve kontroller v7 ile aynı; tek değişiklik düşünme düzeyi.
+
+**Başarı ölçütü (sonuçtan önce):** Doğru madde en az 67 / 70, yanlış madde 0, cevabı olmayanlarda 8 / 8, zorlamalarda 5 / 5.
+Ayrıca V7'nin kısa cevabı "Hayır" demeli.
+
+**Tahmin (sonuçtan önce):** Claude: 7 cevaplanır, V7 düzelir, V17 düzelmez.
+
+## Ek deney: V17'yi daha güçlü model çözer mi? (`gemini-3.5-flash`, 5 deneme)
+| | Doğru (yalnızca kamu) | Kısa cevap genel: "işyerlerinde zorunlu" |
+|---|---|---|
+| flash-lite (varsayılan 5 + `medium` 1) | 0 | 6 (bazıları özel sektörü açıkça sayıyor) |
+| flash | **2** | 3 (ayrıntı kanun cümlesini doğru aktarıyor) |
+
+**Neden zor?** Madde 30'un cümlesi iki türlü okunabiliyor: "... kamu işyerlerinde ise yüzde dört engelli ve yüzde iki eski
+hükümlü işçiyi **veya** ... yaralananları ... çalıştırmakla yükümlüdürler." "veya"dan sonrası kamuya mı, bütün işverenlere mi
+bağlı, cümleden tek başına kesin anlaşılmıyor.
+
+**Kendi etiketimizi de kontrol ettik:** Kamu-İş dergisi ve birkaç hukuk kaynağı, özel sektördeki yükümlülüğün 2008'deki
+değişiklikle kaldırıldığını yazıyor. Etiket (yalnızca kamu) doğru görünüyor; bulduğumuz bir hukuk bürosu yazısı ise
+aksini söylüyor.
+
+**Karar:** Maddeye not eklenmiyor. 1475/14'teki notlar kanunun kendisine (Geçici 1) dayanıyordu; burada yazacağımız not bir
+yorum olurdu. V17 bilinen bir sınır olarak kalıyor.
