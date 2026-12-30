@@ -13,7 +13,7 @@ import time
 
 from app.answer import answer
 from app.config import MIN_SCORE, REWRITE
-from app.llm import DailyLimitError, LLMError
+from app.llm import DailyLimitError, LLMError, ask_llm
 from app.rewrite import rewrite
 from app.search import DATA, Search, load_articles
 
@@ -21,6 +21,7 @@ OUT = DATA.parent / "reports/sonuclar"
 TRANSLATIONS = OUT / "ceviriler.json"  # scripts/cevir.py yazar
 FIELDS = ["id", "tip", "soru", "dogru_madde", "bulunan_maddeler", "puan", "esigi_gecti", "cevapladi", "kaynaklar", "kisa_cevap", "cevap", "gerekce"]
 WAIT = 5  # ücretsiz katmanın dakikalık sınırına takılmamak için istekler arası saniye
+MAX_FAILURES = 6  # hatalar başarılardan bu kadar fazla birikirse ölçüm durur
 
 
 def read(path):
@@ -41,16 +42,44 @@ def to_row(q, result):
     }
 
 
-def retry(action, waits=(15, 30, 60, 120, 240)):
-    """Geçici hatalarda her seferinde daha uzun bekleyip yeniden dener (exponential backoff)."""
+class TooBusyError(LLMError):
+    """Bu çalıştırmada çok fazla hata geldi; ısrar etmek servisi yorar ve kotayı harcar."""
+
+
+failures = 0  # her başarısız istek 1 artırır, her başarılı istek 1 azaltır
+
+
+def retry(action, waits=(30, 60, 120), limit=MAX_FAILURES):
+    """Geçici hatalarda her seferinde daha uzun bekleyip yeniden dener (exponential backoff).
+
+    Hatalar başarılardan fazla birikip sınıra ulaşırsa ölçüm durur (circuit breaker).
+    """
+    global failures
     for wait in (*waits, None):
         try:
-            return action()
+            result = action()
+            failures = max(0, failures - 1)
+            return result
+        except (DailyLimitError, TooBusyError):
+            raise
         except LLMError as error:
-            if wait is None or isinstance(error, DailyLimitError):
+            failures += 1
+            if failures >= limit:
+                raise TooBusyError(f"{error} Hatalar çok birikti. Yarım saat sonra yeniden dene.")
+            if wait is None:
                 raise
-            print(f"  {error} {wait} saniye sonra yeniden denenecek.")
+            print(f"  {error} {wait} saniye sonra yeniden denenecek. (hata {failures}/{limit})")
             time.sleep(wait)
+
+
+def check_ready():
+    """Uzun ölçüme başlamadan tek ve küçük bir istekle servisi yoklar."""
+    schema = {"type": "object", "properties": {"cevap": {"type": "string"}}, "required": ["cevap"]}
+    try:
+        ask_llm("Tek kelimeyle cevap ver.", "Hazır mısın?", schema)
+    except LLMError as error:
+        sys.exit(f"Ölçüm başlamadı: {error}\nYalnızca 1 istek harcandı. Biraz sonra aynı komutu yeniden dene.")
+    print("Gemini cevap veriyor, ölçüm başlıyor.")
 
 
 def overlaps(expected, actual):
@@ -87,6 +116,7 @@ def main():
     print(f"{len(questions)} sorunun {len(left)} tanesi sorulacak.")
 
     if left:
+        check_ready()
         search = Search(load_articles())
         translations = load_translations()
 
