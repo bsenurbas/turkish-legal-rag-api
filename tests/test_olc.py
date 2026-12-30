@@ -1,7 +1,9 @@
-from app.llm import LLMError
+import pytest
+
+from app.llm import DailyLimitError, LLMError
 from scripts import olc
 from scripts.karsilastir import changes
-from scripts.olc import ask, overlaps, summarize
+from scripts.olc import overlaps, retry, summarize
 
 
 def row(**values):
@@ -21,18 +23,17 @@ def test_summary_counts():
     assert list(summarize(rows).values()) == [4, 3, 2, 1, 2, 1]
 
 
-def test_ask_waits_longer_each_time(monkeypatch):
+def test_retry_waits_longer_each_time(monkeypatch):
     waited, replies = [], [LLMError("yoğun"), LLMError("yoğun"), "cevap"]
 
-    def fake_answer(question, search):
+    def action():
         reply = replies.pop(0)
         if isinstance(reply, Exception):
             raise reply
         return reply
 
-    monkeypatch.setattr(olc, "answer", fake_answer)
     monkeypatch.setattr(olc.time, "sleep", waited.append)
-    assert ask("soru", None) == "cevap"
+    assert retry(action) == "cevap"
     assert waited == [15, 30]
 
 
@@ -46,3 +47,12 @@ def test_any_of_several_correct_articles_counts():
     assert overlaps("32|34", "34|5")
     assert not overlaps("32|34", "3|4")
     assert not overlaps("32", "")
+
+
+def test_daily_limit_is_not_retried(monkeypatch):
+    def action():
+        raise DailyLimitError("doldu")
+
+    monkeypatch.setattr(olc.time, "sleep", lambda seconds: pytest.fail("beklememeliydi"))
+    with pytest.raises(DailyLimitError):
+        retry(action)

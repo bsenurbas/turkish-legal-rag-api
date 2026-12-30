@@ -27,3 +27,6 @@ işçiler için bekleme süresindeki hastalık devamsızlığını geçerli fesi
 bunu bilemezdi.
 
 **Yorum:** Güçlü model okuma hatasını azaltıyor, ama önüne gelmeyen maddeyi okuyamıyor. Kalan üç sorunun ortak kaynağı arama.
+
+**Not:** Komutta `gemini-3.5-flash` yazıyordu, ama AI Studio'da bu istekler "Gemini 3.6 Flash" altında görünüyor. Google
+eski adı yeni modele yönlendiriyor olabilir; bu sonuçların tam olarak hangi modele ait olduğu kesin değil.

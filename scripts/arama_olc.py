@@ -1,56 +1,47 @@
-"""Doğru madde aramada kaçıncı sırada geliyor? Dil modelini hiç çağırmaz, ücretsizdir.
+"""Doğru madde aramada kaçıncı sırada geliyor? Kayıtlı çevirileri kullanır, dil modelini çağırmaz.
 
-Maddeleri bütün hâlde ve parçalara bölerek aramayı yan yana karşılaştırır.
-
-Kullanım: python -m scripts.arama_olc
+Kullanım: python -m scripts.arama_olc      (önce: python -m scripts.cevir)
 """
+import sys
+
 from app.search import DATA, Search, load_articles, load_model
-from scripts.olc import read
-
-MODES = {"bütün": False, "parça": True}
+from scripts.olc import load_translations, read
 
 
-def rank_of(question, search):
-    """Doğru maddelerden en üstte olanın sırası."""
-    ids = [r.id for r in search.find(question["soru"], top_k=len(search.articles))]
-    return min(ids.index(m) + 1 for m in question["dogru_madde"].split("|"))
-
-
-def rank_of_each(question, search):
-    """Doğru maddelerin her birinin sırası, örneğin "32: 14, 34: 1"."""
-    ids = [r.id for r in search.find(question["soru"], top_k=len(search.articles))]
-    return ", ".join(f"{m}: {ids.index(m) + 1}" for m in question["dogru_madde"].split("|"))
-
-
-def table(title, questions, searches):
-    ranks = {name: [rank_of(q, s) for q in questions] for name, s in searches.items()}
-    print(f"\n{title} ({len(questions)} soru)")
-    print(" " * 10 + "".join(f"{name:>8}" for name in ranks))
-    for k in (1, 3, 5, 10, 15, 20):
-        print(f"  ilk {k:2}  " + "".join(f"{sum(r <= k for r in rs):>8}" for rs in ranks.values()))
-    return ranks
+def ranks_of(question, search, extra):
+    """Doğru maddelerin her birinin sırası: {"32": 26, "34": 1}"""
+    ids = [r.id for r in search.find(question["soru"], top_k=len(search.articles), extra=extra)]
+    return {m: ids.index(m) + 1 for m in question["dogru_madde"].split("|")}
 
 
 if __name__ == "__main__":
+    translations = load_translations()
+    groups = {
+        "Çalıştığımız sorular": read(DATA / "cevapli.csv"),
+        "Yeni sorular": [q for q in read(DATA / "yeni.csv") if q["dogru_madde"]],
+    }
+    missing = [q["soru"] for questions in groups.values() for q in questions if q["soru"] not in translations]
+    if missing:
+        sys.exit(f"{len(missing)} sorunun çevirisi yok. Önce: python -m scripts.cevir")
+
     articles, model = load_articles(), load_model()
-    searches = {name: Search(articles, model, split) for name, split in MODES.items()}
-    old = read(DATA / "cevapli.csv")
-    new = [q for q in read(DATA / "yeni.csv") if q["dogru_madde"]]
+    whole, parts = Search(articles, model, split=False), Search(articles, model, split=True)
+    modes = {
+        "şimdiki": lambda q: ranks_of(q, whole, ()),
+        "çeviri": lambda q: ranks_of(q, whole, translations[q["soru"]]),
+        "çeviri+parça": lambda q: ranks_of(q, parts, translations[q["soru"]]),
+    }
+    for title, questions in groups.items():
+        ranks = {name: [mode(q) for q in questions] for name, mode in modes.items()}
+        print(f"\n{title} ({len(questions)} soru): en az bir doğru madde ilk k içinde")
+        print(" " * 9 + "".join(f"{name:>14}" for name in ranks))
+        for k in (1, 3, 5, 10, 15):
+            print(f"  ilk {k:2} " + "".join(f"{sum(min(r.values()) <= k for r in rs):>14}" for rs in ranks.values()))
 
-    for title, questions in (("Çalıştığımız sorular", old), ("Yeni sorular", new)):
-        ranks = table(title, questions, searches)
-        print("  Sırası 5'ten büyük olanlar ve yeni sorular:")
-        for q, whole, part in zip(questions, ranks["bütün"], ranks["parça"]):
-            if questions is new or max(whole, part) > 5:
-                print(f"    {q['id']:4} bütün: {whole:3}  parça: {part:3}   {q['soru']}")
-
-    print("\nYeni sorularda her doğru maddenin sırası")
-    for q in new:
-        print(f"  {q['id']}  " + "   ".join(f"{name} -> {rank_of_each(q, s)}" for name, s in searches.items()))
-
-    print("\nEn yakın maddenin puanı (eşik ayarı için)")
-    groups = {"cevaplı": old + new, "cevapsız": [q for f in ("cevapsiz", "yeni") for q in read(DATA / f"{f}.csv") if not q.get("dogru_madde")]}
-    for name, questions in groups.items():
-        for mode, search in searches.items():
-            scores = sorted(search.find(q["soru"], top_k=1)[0].score for q in questions)
-            print(f"  {name:9} {mode:6} en düşük: {scores[0]:.3f}  ortanca: {scores[len(scores) // 2]:.3f}  en yüksek: {scores[-1]:.3f}")
+        print("\n  Maddelerin sırası (yeni sorular ve 5'ten sonra kalanlar)")
+        for n, q in enumerate(questions):
+            row = {name: rs[n] for name, rs in ranks.items()}
+            if len(questions) < 10 or max(min(r.values()) for r in row.values()) > 5:
+                print(f"  {q['id']:4}{q['soru']}\n       çeviri: {' | '.join(translations[q['soru']])}")
+                for name, r in row.items():
+                    print(f"       {name:13} " + "  ".join(f"Madde {m}: {place}" for m, place in r.items()))

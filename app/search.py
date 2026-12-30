@@ -1,5 +1,6 @@
 """Soruya anlamca en yakın kanun maddelerini bulur."""
 import json
+from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -43,15 +44,27 @@ class Search:
     def encode(self, texts):
         return self.model.encode(texts, normalize_embeddings=True, batch_size=4)
 
-    def find(self, question, top_k=TOP_K):
-        """En yakın top_k maddeyi puanlarıyla döndürür. Maddenin puanı, en yakın parçasının puanıdır."""
+    def article_scores(self, query):
+        """Her maddenin soruya benzerliği; bölünmüş maddede en yakın parçanınki."""
         best = {}
-        for owner, score in zip(self.owners, self.vectors @ self.encode([question])[0]):
+        for owner, score in zip(self.owners, self.vectors @ self.encode([query])[0]):
             best[owner] = max(float(score), best.get(owner, -1.0))
-        ranked = sorted(best, key=lambda i: -best[i])[:top_k]
+        return best
+
+    def find(self, question, top_k=TOP_K, extra=()):
+        """En yakın top_k maddeyi döndürür. extra: sorunun kanun dilindeki çevirileri.
+
+        Çeviri varsa her aramanın sıralaması birleştirilir (Reciprocal Rank Fusion).
+        Sonuçtaki score her zaman asıl sorunun benzerlik puanıdır.
+        """
+        own = self.article_scores(question)
+        points = defaultdict(float)
+        for scores in [own, *(self.article_scores(q) for q in extra)]:
+            for place, i in enumerate(sorted(scores, key=lambda i: -scores[i]), start=1):
+                points[i] += 1 / (60 + place)
+        ranked = sorted(points, key=lambda i: (-points[i], -own[i]))[:top_k]
         return [
-            Result(self.articles[i]["id"], self.articles[i]["title"], self.articles[i]["text"], best[i])
-            for i in ranked
+            Result(self.articles[i]["id"], self.articles[i]["title"], self.articles[i]["text"], own[i]) for i in ranked
         ]
 
 

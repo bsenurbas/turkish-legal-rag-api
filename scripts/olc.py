@@ -7,14 +7,18 @@ Kullanım:
 Kod, talimat ya da model değişince yeni bir ad ver ki eski ve yeni sonuçlar karışmasın.
 """
 import csv
+import json
 import sys
 import time
 
 from app.answer import answer
-from app.llm import LLMError
+from app.config import REWRITE
+from app.llm import DailyLimitError, LLMError
+from app.rewrite import rewrite
 from app.search import DATA, Search, in_scope, load_articles
 
 OUT = DATA.parent / "reports/sonuclar"
+TRANSLATIONS = OUT / "ceviriler.json"  # scripts/cevir.py yazar
 FIELDS = ["id", "tip", "soru", "dogru_madde", "bulunan_maddeler", "puan", "esigi_gecti", "cevapladi", "kaynaklar", "cevap", "gerekce"]
 WAIT = 5  # ücretsiz katmanın dakikalık sınırına takılmamak için istekler arası saniye
 
@@ -22,6 +26,10 @@ WAIT = 5  # ücretsiz katmanın dakikalık sınırına takılmamak için istekle
 def read(path):
     with open(path, encoding="utf-8") as f:
         return list(csv.DictReader(f))
+
+
+def load_translations():
+    return json.loads(TRANSLATIONS.read_text(encoding="utf-8")) if TRANSLATIONS.exists() else {}
 
 
 def to_row(q, result):
@@ -33,13 +41,13 @@ def to_row(q, result):
     }
 
 
-def ask(question, search, waits=(15, 30, 60, 120, 240)):
+def retry(action, waits=(15, 30, 60, 120, 240)):
     """Geçici hatalarda her seferinde daha uzun bekleyip yeniden dener (exponential backoff)."""
     for wait in (*waits, None):
         try:
-            return answer(question, search)
+            return action()
         except LLMError as error:
-            if wait is None:
+            if wait is None or isinstance(error, DailyLimitError):
                 raise
             print(f"  {error} {wait} saniye sonra yeniden denenecek.")
             time.sleep(wait)
@@ -80,13 +88,20 @@ def main():
 
     if left:
         search = Search(load_articles())
+        translations = load_translations()
+
+        def saved_rewrite(question):
+            """Kayıtlı çeviri varsa onu kullanır, yoksa ister ve geçici hatada bekler."""
+            return translations[question] if question in translations else retry(lambda: rewrite(question))
+
+        rewriter = saved_rewrite if REWRITE else None
         with open(out, "a", encoding="utf-8", newline="") as f:
             writer = csv.DictWriter(f, FIELDS)
             if not done:
                 writer.writeheader()
             for n, q in enumerate(left, start=1):
                 try:
-                    row = to_row(q, ask(q["soru"], search))
+                    row = to_row(q, retry(lambda: answer(q["soru"], search, rewriter=rewriter)))
                 except LLMError as error:
                     print(f"\nDurdu: {error}\nŞimdiye kadarkiler kaydedildi, aynı komut kaldığı yerden devam eder.")
                     break

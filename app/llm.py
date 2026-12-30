@@ -14,6 +14,10 @@ class LLMError(Exception):
     """Dil modelinden cevap alınamadı."""
 
 
+class DailyLimitError(LLMError):
+    """Günlük kota doldu; beklemek işe yaramaz, yarını beklemek gerekir."""
+
+
 def ask_llm(system, user, schema):
     """Modelden, verilen şemaya uyan bir JSON cevabı ister."""
     key = os.getenv("GEMINI_API_KEY")
@@ -35,6 +39,8 @@ def ask_llm(system, user, schema):
     except httpx.HTTPError as error:
         raise LLMError(f"Gemini'ye ulaşılamadı: {type(error).__name__}") from error
 
+    if response.status_code == 429 and "PerDay" in response.text:
+        raise DailyLimitError(f"Günlük ücretsiz kota doldu ({LLM_MODEL}). Pasifik saatiyle gece yarısı yenilenir.")
     if response.status_code == 429:
         raise LLMError(f"Kullanım sınırına takıldık ({LLM_MODEL}). Biraz bekle ya da modeli değiştir.")
     if response.status_code == 503:

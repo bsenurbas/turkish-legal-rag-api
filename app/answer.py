@@ -2,8 +2,9 @@
 import re
 from dataclasses import dataclass, field
 
-from app.config import OUT_OF_SCOPE
-from app.llm import ask_llm
+from app.config import OUT_OF_SCOPE, REWRITE
+from app.llm import LLMError, ask_llm
+from app.rewrite import rewrite
 from app.search import in_scope
 
 SYSTEM = """Sen 4857 sayılı İş Kanunu hakkındaki soruları cevaplayan bir asistansın.
@@ -55,10 +56,20 @@ def unknown_numbers(text, prompt):
     return set(re.findall(r"\d{3,}", text)) - set(re.findall(r"\d{3,}", prompt))
 
 
-def answer(question, search, llm=ask_llm):
+def more_queries(question, rewriter):
+    """Çeviri alınamazsa sistem durmaz, asıl soruyla devam eder."""
+    try:
+        return rewriter(question)
+    except LLMError:
+        return []
+
+
+def answer(question, search, llm=ask_llm, rewriter=rewrite if REWRITE else None):
     results = search.find(question)
     if not in_scope(results):  # 1. kontrol: eşik, dil modeline hiç gitmez
         return Answer(False, OUT_OF_SCOPE, results=results, reason="eşiğin altında")
+    if rewriter:  # kapsam kontrolü asıl soruyla yapıldı, çeviri yalnızca aramayı zenginleştirir
+        results = search.find(question, extra=more_queries(question, rewriter))
 
     prompt, schema = build_prompt(question, results), build_schema(results)
     allowed = {r.id for r in results}

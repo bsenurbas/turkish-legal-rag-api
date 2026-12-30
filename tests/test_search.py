@@ -30,3 +30,10 @@ def test_in_scope_uses_threshold():
     assert in_scope([Result("68", "", "", MIN_SCORE)])
     assert not in_scope([Result("68", "", "", MIN_SCORE - 0.01)])
     assert not in_scope([])
+
+
+def test_extra_queries_change_order_but_not_scores():
+    search = Search(ARTICLES, FakeModel())
+    results = search.find("Hafta tatili", extra=["mola", "mola süresi"])
+    assert [r.id for r in results] == ["68", "46"]
+    assert results[0].score == 0.0  # puan yine asıl sorunun puanı

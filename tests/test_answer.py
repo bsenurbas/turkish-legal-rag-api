@@ -1,5 +1,6 @@
 from app.answer import answer, build_schema, unknown_numbers
 from app.config import OUT_OF_SCOPE
+from app.llm import LLMError
 from app.search import Result
 
 
@@ -7,7 +8,8 @@ class FakeSearch:
     def __init__(self, score):
         self.results = [Result("68", "Ara dinlenmesi", "Onbeş dakika.", score)]
 
-    def find(self, question):
+    def find(self, question, extra=()):
+        self.extra = extra
         return self.results
 
 
@@ -60,3 +62,16 @@ def test_wrong_number_gets_one_more_chance():
 def test_wrong_number_twice_is_rejected():
     result = answer("Soru", FakeSearch(0.6), replies("4357 sayılı", "4357 sayılı"))
     assert not result.found and "4357" in result.reason
+
+
+def test_rewritten_queries_are_searched():
+    search = FakeSearch(0.6)
+    answer("Molalar?", search, fake_llm(True, ["68"]), rewriter=lambda q: ["Ara dinlenmesi"])
+    assert search.extra == ["Ara dinlenmesi"]
+
+
+def test_failed_rewrite_does_not_stop_the_answer():
+    def broken(question):
+        raise LLMError("yoğun")
+
+    assert answer("Molalar?", FakeSearch(0.6), fake_llm(True, ["68"]), rewriter=broken).found

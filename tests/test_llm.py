@@ -2,7 +2,7 @@ import httpx
 import pytest
 
 from app import llm
-from app.llm import LLMError, ask_llm, read_json
+from app.llm import DailyLimitError, LLMError, ask_llm, read_json
 
 
 def fake_post(status, body):
@@ -43,3 +43,11 @@ def test_schema_is_sent_and_reply_is_read(monkeypatch):
     monkeypatch.setattr(llm.httpx, "post", post)
     assert ask_llm("", "", {"type": "object"}) == {"cevap": "ok"}
     assert sent == {"responseMimeType": "application/json", "responseJsonSchema": {"type": "object"}}
+
+
+def test_daily_limit_is_a_separate_error(monkeypatch):
+    body = {"error": {"details": [{"violations": [{"quotaId": "GenerateRequestsPerDayPerProjectPerModel-FreeTier"}]}]}}
+    monkeypatch.setenv("GEMINI_API_KEY", "sahte")
+    monkeypatch.setattr(llm.httpx, "post", fake_post(429, body))
+    with pytest.raises(DailyLimitError, match="Günlük"):
+        ask_llm("", "", {})
