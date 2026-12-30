@@ -12,10 +12,10 @@ import sys
 import time
 
 from app.answer import answer
-from app.config import REWRITE
+from app.config import MIN_SCORE, REWRITE
 from app.llm import DailyLimitError, LLMError
 from app.rewrite import rewrite
-from app.search import DATA, Search, in_scope, load_articles
+from app.search import DATA, Search, load_articles
 
 OUT = DATA.parent / "reports/sonuclar"
 TRANSLATIONS = OUT / "ceviriler.json"  # scripts/cevir.py yazar
@@ -35,8 +35,8 @@ def load_translations():
 def to_row(q, result):
     return {
         "id": q["id"], "tip": q["tip"], "soru": q["soru"], "dogru_madde": q.get("dogru_madde", ""),
-        "bulunan_maddeler": "|".join(r.id for r in result.results), "puan": f"{result.results[0].score:.3f}",
-        "esigi_gecti": int(in_scope(result.results)), "cevapladi": int(result.found),
+        "bulunan_maddeler": "|".join(r.id for r in result.results), "puan": f"{result.score:.3f}",
+        "esigi_gecti": int(result.score >= MIN_SCORE), "cevapladi": int(result.found),
         "kaynaklar": "|".join(result.sources), "cevap": result.text, "gerekce": result.reason,
     }
 

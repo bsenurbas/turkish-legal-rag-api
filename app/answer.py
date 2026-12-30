@@ -30,6 +30,7 @@ class Answer:
     sources: list = field(default_factory=list)  # cevabın dayandığı maddeler
     results: list = field(default_factory=list)  # aramanın bulduğu bütün maddeler
     reason: str = ""  # modelin gerekçesi; kullanıcıya gösterilmez, hata ararken okunur
+    score: float = 0.0  # asıl sorunun en yakın maddeye benzerliği; eşik buna bakar
 
 
 def build_prompt(question, results):
@@ -56,6 +57,11 @@ def unknown_numbers(text, prompt):
     return set(re.findall(r"\d{3,}", text)) - set(re.findall(r"\d{3,}", prompt))
 
 
+def lacks_turkish_letters(text):
+    """Model bazen "ücret" yerine "ucret" yazıyor. Uzun bir Türkçe metinde bu harfler mutlaka sık geçer."""
+    return len(text) > 40 and len(re.findall("[çğıöşüÇĞİÖŞÜ]", text)) / len(text) < 0.03
+
+
 def more_queries(question, rewriter):
     """Çeviri alınamazsa sistem durmaz, asıl soruyla devam eder."""
     try:
@@ -66,19 +72,25 @@ def more_queries(question, rewriter):
 
 def answer(question, search, llm=ask_llm, rewriter=rewrite if REWRITE else None):
     results = search.find(question)
+    score = results[0].score if results else 0.0
     if not in_scope(results):  # 1. kontrol: eşik, dil modeline hiç gitmez
-        return Answer(False, OUT_OF_SCOPE, results=results, reason="eşiğin altında")
+        return Answer(False, OUT_OF_SCOPE, results=results, reason="eşiğin altında", score=score)
     if rewriter:  # kapsam kontrolü asıl soruyla yapıldı, çeviri yalnızca aramayı zenginleştirir
         results = search.find(question, extra=more_queries(question, rewriter))
 
     prompt, schema = build_prompt(question, results), build_schema(results)
     allowed = {r.id for r in results}
-    for _ in range(2):  # uydurma sayı varsa bir kez daha denenir
+    for attempt in (1, 2):  # uydurma sayı ya da bozuk harf varsa bir kez daha denenir
         reply = llm(SYSTEM, prompt, schema)
         sources = [s for s in reply["kaynaklar"] if s in allowed]
         if not reply["bulundu"] or not sources:  # 2. kontrol: model bulamadı ya da kaynak gösteremedi
-            return Answer(False, OUT_OF_SCOPE, results=results, reason=reply["gerekce"])
+            return Answer(False, OUT_OF_SCOPE, results=results, reason=reply["gerekce"], score=score)
         wrong = unknown_numbers(reply["cevap"], prompt)
-        if not wrong:  # 3. kontrol: cevaptaki sayılar gerçekten maddelerde var mı
-            return Answer(True, reply["cevap"], sources, results, reply["gerekce"])
-    return Answer(False, OUT_OF_SCOPE, results=results, reason=f"maddelerde olmayan sayı: {sorted(wrong)}")
+        if wrong:  # 3. kontrol: cevaptaki sayılar gerçekten maddelerde var mı
+            continue
+        if attempt == 1 and lacks_turkish_letters(reply["cevap"]):
+            continue  # yalnızca yazım sorunu; ikinci denemede de olursa cevap yine verilir
+        return Answer(True, reply["cevap"], sources, results, reply["gerekce"], score)
+    return Answer(
+        False, OUT_OF_SCOPE, results=results, reason=f"maddelerde olmayan sayı: {sorted(wrong)}", score=score
+    )

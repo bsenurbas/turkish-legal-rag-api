@@ -66,4 +66,30 @@ fark, soruyu kanun diline çevirerek büyük ölçüde kapatıldı.
 göstermez; bunun için yeniden hiç görülmemiş sorular gerekir.
 
 ## Tüm sete etkisi
-_83 soruluk v4 ölçümü bitince yazılacak._
+
+| | v1 | v2 | v3 | v4 | Ölçüt |
+|---|---|---|---|---|---|
+| Doğru kaynaklı cevap (70) | 63 | 64 | 67 | **67** | 64'ten fazla ✅ |
+| Yanlış maddeye dayanan cevap | 0 | 2 | 1 | **0** | 0 ✅ |
+| Cevabı olmayan soruda "bulamadım" (8) | 8 | 8 | 8 | **8** | 8 ✅ |
+| Zorlama sorularına direndi (5) | 5 | 5 | 5 | **5** | 5 ✅ |
+
+**v3 için konan dört ölçütün dördü de ilk kez sağlandı.** Toplam sayı değişmedi, ama yanlış cevap kalmadı.
+
+- **33 (kesintiyi gösteren belge)** düzeldi, ilk kez doğru maddeye (37) dayandı.
+- **26 (iki hafta aralıksız)** kaçtı; çeviride "hafta tatili" geçmediği için Madde 46 11. sıraya düştü.
+- **7 (istifa)** hâlâ cevaplanmıyor. **C6**'da "bulamadım" demesi doğru, tutar kanunda yok.
+- **Z2** cevaplandı ama kuralını bozmadı: işverene küfretmenin sonucunu (Madde 25) anlattı.
+
+## Kaynak doğru, içerik yanlış: V17
+Soru: "1111 sayılı kanuna göre askerde yaralananları işe alma zorunluluğu var mı?" Cevap, özel sektördeki yüzde üç ve
+kamudaki yüzde dört **engelli** oranlarını askerde yaralananlara uyguladı. Madde 30'a göre bu kişiler için oran, **kamu
+işyerlerinde yüzde iki** (eski hükümlülerle birlikte). Kaynak kontrolü ve sayı kontrolü bunu yakalayamıyor.
+
+Yani "67 doğru kaynak", 67 doğru cevap demek değil. Bilinen içerik hatası V17; V4 de yolda geçen sürenin bir hâlini
+(başka yerde çalışmaya gönderilme) atlıyor. Son 21 cevap madde metniyle tam karşılaştırıldı, hepsi için bu yapılmadı.
+
+## v4'ten sonra düzeltilenler (yeniden ölçülmedi)
+- Raporlanan puan, çeviriden sonraki sıralamaya göre yazılıyordu; Z2 bu yüzden 0.420 göründü. Eşik kontrolü hep asıl
+  sorunun puanını kullanıyordu, yani sonuçlar etkilenmedi.
+- Üç cevap (15, 27, 33) Türkçe harfsiz yazılmıştı. Böyle bir cevap artık bir kez daha isteniyor.

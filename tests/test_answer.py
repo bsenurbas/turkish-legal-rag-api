@@ -1,4 +1,4 @@
-from app.answer import answer, build_schema, unknown_numbers
+from app.answer import answer, build_schema, lacks_turkish_letters, unknown_numbers
 from app.config import OUT_OF_SCOPE
 from app.llm import LLMError
 from app.search import Result
@@ -75,3 +75,26 @@ def test_failed_rewrite_does_not_stop_the_answer():
         raise LLMError("yoğun")
 
     assert answer("Molalar?", FakeSearch(0.6), fake_llm(True, ["68"]), rewriter=broken).found
+
+
+BROKEN = "Isveren isyerinde ucret hesabini gosterir bir pusula vermek zorundadir."
+FIXED = "İşveren işyerinde ücret hesabını gösterir bir pusula vermek zorundadır."
+
+
+def test_missing_turkish_letters_are_detected():
+    assert lacks_turkish_letters(BROKEN)
+    assert not lacks_turkish_letters(FIXED)
+
+
+def test_broken_letters_get_one_more_chance_but_are_not_rejected():
+    assert answer("Soru", FakeSearch(0.6), replies(BROKEN, FIXED)).text == FIXED
+    assert answer("Soru", FakeSearch(0.6), replies(BROKEN, BROKEN)).found
+
+
+def test_score_is_the_original_questions_score():
+    class Reordered(FakeSearch):
+        def find(self, question, extra=()):
+            return [Result("68", "", "", 0.42)] if extra else self.results
+
+    result = answer("Soru", Reordered(0.6), fake_llm(True, ["68"]), rewriter=lambda q: ["çeviri"])
+    assert result.score == 0.6

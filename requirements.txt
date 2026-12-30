@@ -1,5 +1,8 @@
+fastapi
 httpx
 numpy
+pydantic
 python-dotenv
 sentence-transformers
+uvicorn
 pytest
