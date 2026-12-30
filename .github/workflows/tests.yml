@@ -1,0 +1,31 @@
+name: tests
+
+# Ne zaman: main'e her push'ta ve her pull request'te
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Bu iş yalnızca kodu okuyabilir, depoda bir şey değiştiremez
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      # Depodaki kodu GitHub'ın bilgisayarına indirir
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      # Testler sahte model kullanıyor; sentence-transformers ve PyTorch'u indirmeye gerek yok
+      - name: Install dependencies
+        run: |
+          grep -v sentence-transformers requirements.txt > requirements-ci.txt
+          pip install -r requirements-ci.txt
+
+      - name: Run tests
+        run: pytest
