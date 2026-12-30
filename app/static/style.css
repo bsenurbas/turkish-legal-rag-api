@@ -52,7 +52,9 @@ textarea:focus { outline: 0; border-bottom-width: 8px; margin-bottom: -4px; }
 .chapters button:last-child { border-bottom: 0; }
 .chapters button:hover { background: #fbd3dd; }
 .chapters button.open { margin-left: -1rem; padding-left: 1rem; background: var(--paper); }
-.titles { columns: 3 17rem; column-gap: 2.5rem; padding: 1.25rem var(--side) 1.5rem 2.25rem; }
+.titles { display: grid; align-content: start; }
+.panel { grid-area: 1 / 1; visibility: hidden; columns: 3 17rem; column-gap: 2.5rem; padding: 1.25rem var(--side) 1.5rem 2.25rem; }
+.panel.open { visibility: visible; }
 .titles button, .near button { display: flex; gap: .75rem; align-items: baseline; width: 100%; padding: .15rem .5rem; border: 0; background: none; color: #14241f; font-size: 1.0625rem; line-height: 1.35; text-align: left; break-inside: avoid; }
 .titles b, .near b { flex: none; min-width: 1.9rem; font-family: Anybody, sans-serif; font-size: 1.1875rem; font-weight: 800; font-stretch: 72%; }
 .titles button:hover { background: #fbd3dd; }
@@ -72,7 +74,8 @@ textarea:focus { outline: 0; border-bottom-width: 8px; margin-bottom: -4px; }
 .reply:focus { outline: 0; }
 .reply p { margin: 0 0 1.25rem; max-width: 38rem; }
 .reply .asked { font-weight: 700; color: var(--pink); }
-.reply .answer { font-size: clamp(1.25rem, 1.9vw, 1.5625rem); line-height: 1.5; color: #fff; }
+.reply .answer { font-size: clamp(1.4rem, 2.2vw, 1.875rem); line-height: 1.35; color: #fff; }
+.reply .detail { font-size: 1.1875rem; line-height: 1.55; color: #fff; }
 .reply .check { padding-left: 1rem; border-left: 6px solid var(--marker); }
 .back + .near { margin-top: 2.5rem; }
 .near { max-width: 34rem; }
@@ -108,7 +111,8 @@ footer a { color: inherit; }
   .law { display: block; background: var(--paper); }
   .chapters { flex-direction: row; overflow-x: auto; padding: 0 var(--side); background: var(--pink); }
   .chapters button, .chapters button.open { flex: none; margin: 0; padding: .1rem 1rem 0; border: 0; }
-  .titles { padding: 1rem calc(var(--side) - .5rem); }
+  .panel { display: none; padding: 1rem calc(var(--side) - .5rem); } /* tek sütunda sabit yükseklik çok uzun olur */
+  .panel.open { display: block; }
 }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }

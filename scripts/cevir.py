@@ -13,7 +13,7 @@ from scripts.olc import TRANSLATIONS, WAIT, load_translations, read, retry
 
 if __name__ == "__main__":
     done = load_translations()
-    questions = [q["soru"] for name in ("yeni", "cevapli", "cevapsiz", "zorlama") for q in read(DATA / f"{name}.csv")]
+    questions = [q["soru"] for name in ("yeni", "cevapli", "cevapsiz", "zorlama", "kidem") for q in read(DATA / f"{name}.csv")]
     left = [q for q in questions if q not in done]
     print(f"{len(questions)} sorunun {len(left)} tanesi çevrilecek.")
     for n, question in enumerate(left, start=1):

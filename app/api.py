@@ -45,6 +45,7 @@ class Reply(BaseModel):
     """Dönen cevap. Modelin gerekçesi (reason) bilerek yok, o yalnızca bizim için."""
 
     found: bool
+    short_answer: str  # tek cümle; cevap bulunamadıysa boş
     answer: str
     sources: list[Source]
     disclaimer: str = DISCLAIMER
@@ -61,7 +62,7 @@ def articles() -> list[Source]:
     return [Source(article=a["id"], title=a["title"], text=a["text"]) for a in load_articles()]
 
 
-@app.get("/articles/{article_id}/similar")
+@app.get("/articles/{article_id:path}/similar")
 def similar(article_id: str, request: Request) -> list[str]:
     """Bir maddeye anlamca en yakın maddelerin numaraları."""
     if article_id not in {a["id"] for a in load_articles()}:
@@ -84,4 +85,4 @@ def ask(body: Question, request: Request) -> Reply:
         raise HTTPException(503, "Şu anda cevap üretilemiyor, lütfen biraz sonra tekrar deneyin.")
     articles = {r.id: r for r in result.results}
     sources = [Source(article=s, title=articles[s].title, text=articles[s].text) for s in result.sources]
-    return Reply(found=result.found, answer=result.text, sources=sources)
+    return Reply(found=result.found, short_answer=result.short, answer=result.text, sources=sources)

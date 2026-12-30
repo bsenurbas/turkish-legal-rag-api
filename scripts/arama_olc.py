@@ -11,7 +11,7 @@ from scripts.olc import load_translations, read
 def ranks_of(question, search, extra):
     """Doğru maddelerin her birinin sırası: {"32": 26, "34": 1}"""
     ids = [r.id for r in search.find(question["soru"], top_k=len(search.articles), extra=extra)]
-    return {m: ids.index(m) + 1 for m in question["dogru_madde"].split("|")}
+    return {m: ids.index(m) + 1 if m in ids else 999 for m in question["dogru_madde"].split("|")}  # 999: veride yok
 
 
 if __name__ == "__main__":
@@ -19,17 +19,19 @@ if __name__ == "__main__":
     groups = {
         "Çalıştığımız sorular": read(DATA / "cevapli.csv"),
         "Yeni sorular": [q for q in read(DATA / "yeni.csv") if q["dogru_madde"]],
+        "Kıdem soruları": read(DATA / "kidem.csv"),
     }
     missing = [q["soru"] for questions in groups.values() for q in questions if q["soru"] not in translations]
     if missing:
         sys.exit(f"{len(missing)} sorunun çevirisi yok. Önce: python -m scripts.cevir")
 
     articles, model = load_articles(), load_model()
-    whole, parts = Search(articles, model, split=False), Search(articles, model, split=True)
+    before = Search([a for a in articles if a["id"] != "1475/14"], model, split=False)
+    after, parts = Search(articles, model, split=False), Search(articles, model, split=True)
     modes = {
-        "şimdiki": lambda q: ranks_of(q, whole, ()),
-        "çeviri": lambda q: ranks_of(q, whole, translations[q["soru"]]),
-        "çeviri+parça": lambda q: ranks_of(q, parts, translations[q["soru"]]),
+        "tek kanun": lambda q: ranks_of(q, before, translations[q["soru"]]),
+        "iki kanun": lambda q: ranks_of(q, after, translations[q["soru"]]),
+        "iki+parça": lambda q: ranks_of(q, parts, translations[q["soru"]]),
     }
     for title, questions in groups.items():
         ranks = {name: [mode(q) for q in questions] for name, mode in modes.items()}

@@ -15,12 +15,12 @@ class FakeSearch:
 
 def fake_llm(found, sources):
     return lambda system, user, schema: {
-        "gerekce": "g", "bulundu": found, "cevap": "15 dakika.", "kaynaklar": sources}
+        "gerekce": "g", "bulundu": found, "kisa_cevap": "Evet.", "cevap": "15 dakika.", "kaynaklar": sources}
 
 
 def test_answer_with_source():
     result = answer("Molalar kaç dakika?", FakeSearch(0.6), fake_llm(True, ["68"]))
-    assert (result.found, result.text, result.sources) == (True, "15 dakika.", ["68"])
+    assert (result.found, result.short, result.text, result.sources) == (True, "Evet.", "15 dakika.", ["68"])
 
 
 def test_low_score_never_reaches_llm():
@@ -52,7 +52,7 @@ def test_unknown_number_is_detected():
 def replies(*texts):
     """Her çağrıda sıradaki cevabı veren sahte model."""
     left = list(texts)
-    return lambda *args: {"gerekce": "g", "bulundu": True, "cevap": left.pop(0), "kaynaklar": ["68"]}
+    return lambda *args: {"gerekce": "g", "bulundu": True, "kisa_cevap": "", "cevap": left.pop(0), "kaynaklar": ["68"]}
 
 
 def test_wrong_number_gets_one_more_chance():

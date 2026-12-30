@@ -15,7 +15,7 @@ if __name__ == "__main__":
         except LLMError as error:
             print("\nHata:", error)
             continue
-        print("\n" + result.text)
+        print(f"\n{result.short}\n{result.text}")
         if result.found:
             print("Kaynak:", ", ".join(f"Madde {s}" for s in result.sources))
         print("Aramanın bulduğu:", ", ".join(f"{r.id} ({r.score:.2f})" for r in result.results))

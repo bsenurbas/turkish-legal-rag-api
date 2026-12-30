@@ -5,7 +5,7 @@ import os
 import httpx
 from dotenv import load_dotenv
 
-from app.config import LLM_MODEL, LLM_URL
+from app.config import LLM_MODEL, LLM_THINKING, LLM_URL
 
 load_dotenv()
 
@@ -24,6 +24,11 @@ def ask_llm(system, user, schema):
     if not key:
         raise LLMError("GEMINI_API_KEY bulunamadı. Proje klasöründe .env dosyası olmalı.")
 
+    # structured output: cevap yalnızca bu şemaya uyan bir JSON olabilir
+    config = {"responseMimeType": "application/json", "responseJsonSchema": schema}
+    if LLM_THINKING:
+        config["thinkingConfig"] = {"thinkingLevel": LLM_THINKING}
+
     try:
         response = httpx.post(
             LLM_URL,
@@ -31,10 +36,9 @@ def ask_llm(system, user, schema):
             json={
                 "systemInstruction": {"parts": [{"text": system}]},
                 "contents": [{"role": "user", "parts": [{"text": user}]}],
-                # structured output: cevap yalnızca bu şemaya uyan bir JSON olabilir
-                "generationConfig": {"responseMimeType": "application/json", "responseJsonSchema": schema},
+                "generationConfig": config,
             },
-            timeout=60,
+            timeout=120,
         )
     except httpx.HTTPError as error:
         raise LLMError(f"Gemini'ye ulaşılamadı: {type(error).__name__}") from error

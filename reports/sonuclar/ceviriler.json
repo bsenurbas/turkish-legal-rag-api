@@ -371,5 +371,37 @@
   "İŞ yerinde çorba yapmamız lazım bize tarif ver": [
     "Yemek hazırlama hizmeti",
     "İş sağlığı ve güvenliği"
+  ],
+  "İstifa edince tazminat alabiliyor muyum": [
+    "İstifa",
+    "Kıdem tazminatı şartları",
+    "Haklı nedenle fesih"
+  ],
+  "Bir yılım dolmadı kovuldum tazminat alacak mıyım?": [
+    "Kıdem tazminatı",
+    "İhbar tazminatı",
+    "İş sözleşmesinin feshi"
+  ],
+  "Askere gitcem işten ayrıldım tazminat verecekler mi?": [
+    "Askerlik nedeniyle fesih",
+    "Kıdem tazminatı şartları"
+  ],
+  "Evlendiğim için işten ayrılınca tazminat veriliyor mu?": [
+    "Evlenme sebebiyle fesih",
+    "Kıdem tazminatı"
+  ],
+  "Tazminat neye göre hesaplanır?": [
+    "Kıdem tazminatı hesaplanması",
+    "İhbar tazminatı hesaplanması",
+    "Giydirilmiş brüt ücret"
+  ],
+  "Haber vermeden işten çıkarıldım bunun için ödeme alacak mıyım?": [
+    "Bildirim süresi",
+    "İhbar tazminatı",
+    "Haksız fesih"
+  ],
+  "5 yıldır çalıştığım yer bana ne kadar kıdem tazminatı verecek?": [
+    "Kıdem tazminatı şartları",
+    "Kıdem tazminatı hesabı"
   ]
 }

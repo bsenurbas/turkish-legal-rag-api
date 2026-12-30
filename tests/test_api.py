@@ -12,7 +12,7 @@ RESULT = Result("68", "Ara dinlenmesi", "Onbeş dakika.", 0.6)
 @pytest.fixture
 def client(monkeypatch):
     api.app.state.search = None  # gerçek model yüklenmez, answer fonksiyonu da sahte
-    monkeypatch.setattr(api, "answer", lambda q, s: Answer(True, "15 dakika.", ["68"], [RESULT], "gizli gerekçe"))
+    monkeypatch.setattr(api, "answer", lambda q, s: Answer(True, "15 dakika.", ["68"], [RESULT], "gizli gerekçe", 0.6, "Evet."))
     return TestClient(api.app)
 
 
@@ -20,7 +20,7 @@ def test_answer_with_article_text(client):
     reply = client.post("/ask", json={"question": "Molalar kaç dakika?"})
     assert reply.status_code == 200
     body = reply.json()
-    assert (body["found"], body["answer"]) == (True, "15 dakika.")
+    assert (body["found"], body["short_answer"], body["answer"]) == (True, "Evet.", "15 dakika.")
     assert body["sources"] == [{"article": "68", "title": "Ara dinlenmesi", "text": "Onbeş dakika."}]
     assert "hukuki danışmanlık değildir" in body["disclaimer"]
 
@@ -60,7 +60,7 @@ def test_page_and_its_files_are_served(client):
 
 def test_all_articles_are_listed(client):
     articles = client.get("/articles").json()
-    assert len(articles) == 119
+    assert len(articles) == 120
     assert {"article", "title", "text"} == set(articles[0])
 
 
@@ -71,4 +71,5 @@ def test_similar_articles(client):
 
     api.app.state.search = FakeSearch()
     assert client.get("/articles/68/similar").json() == ["67", "63"]
+    assert client.get("/articles/1475%2F14/similar").status_code == 200  # numarada eğik çizgi var
     assert client.get("/articles/999/similar").status_code == 404

@@ -4,7 +4,7 @@ const $ = (id) => document.getElementById(id);
 // Kanunun bölümleri: [ad, bölümün son maddesi]
 const CHAPTERS = [
   ["Genel", 7], ["İş sözleşmesi", 31], ["Ücret ve izin", 62], ["Çalışma süreleri", 76],
-  ["Denetim", 97], ["Cezalar", 108], ["Son hükümler", Infinity],
+  ["Denetim", 97], ["Cezalar", 108], ["Son hükümler", Infinity], ["Kıdem tazminatı"],
 ];
 
 let articles = new Map();
@@ -22,6 +22,7 @@ function el(tag, className, text) {
 const articleName = (id) => (/^\d/.test(id) ? id : id[0].toLocaleUpperCase("tr") + id.slice(1));
 
 function chapterOf(id) {
+  if (id.startsWith("1475/")) return CHAPTERS.length - 1; // eski kanundan kalan tek madde
   const number = /^\d/.test(id) ? parseInt(id, 10) : Infinity; // ek ve geçici maddeler sonda
   return CHAPTERS.findIndex(([, last]) => number <= last);
 }
@@ -47,18 +48,29 @@ function titleButton(a) {
   return button;
 }
 
+// Bütün bölümlerin listesi baştan üst üste çizilir, yalnızca açık olan görünür.
+// Böylece alan hep en uzun bölüm kadar yer kaplar ve bölüm değişince sayfa zıplamaz.
+function drawTitles() {
+  $("titles").replaceChildren(...CHAPTERS.map((_, n) => {
+    const panel = el("div", "panel");
+    panel.append(...[...articles.values()].filter((a) => chapterOf(a.article) === n).map(titleButton));
+    return panel;
+  }));
+}
+
 function openChapter(chapter) {
   [...$("chapters").children].forEach((button, n) => {
     button.classList.toggle("open", n === chapter);
     button.setAttribute("aria-expanded", n === chapter);
     if (n === chapter) $("chapters").scrollLeft = button.offsetLeft - 20; // telefonda bölümler yana kayar
   });
-  $("titles").replaceChildren(...[...articles.values()].filter((a) => chapterOf(a.article) === chapter).map(titleButton));
+  [...$("titles").children].forEach((panel, n) => panel.classList.toggle("open", n === chapter));
 }
 
 // Kaynak maddeleri fihristte sarıya boyar ve ilkinin bölümünü açar
 function mark(ids) {
   marked = ids;
+  drawTitles();
   openChapter(ids.length ? chapterOf(ids[0]) : [...$("chapters").children].findIndex((b) => b.classList.contains("open")));
 }
 
@@ -92,7 +104,7 @@ function drawSheet(source, answer = "") {
   body.tabIndex = 0;
   const parts = sharedParts(source.text, answer);
   // a), b), I- gibi bentler okunabilsin diye yeni satırdan başlar
-  const cuts = [0, ...[...source.text.matchAll(/(?<=\s)(?:[a-zçğıöşü]\)|[IVX]+\s?-)\s/g)].map((m) => m.index), source.text.length];
+  const cuts = [0, ...[...source.text.matchAll(/(?<=\s)(?:[a-zçğıöşü]\)|[IVX]+\s?-|\d\.(?=\s[(A-ZÇĞİÖŞÜ]))\s/g)].map((m) => m.index), source.text.length];
   for (let i = 0; i + 1 < cuts.length; i++) {
     const [from, to] = [cuts[i], cuts[i + 1]];
     const line = el("p", i ? "item" : "");
@@ -126,14 +138,15 @@ function show(replyParts, sheets, ids) {
 
 function showAnswer() {
   const { question, reply } = answered;
-  const parts = [el("p", "asked", question), el("p", "answer", reply.answer)];
+  const parts = [el("p", "asked", question), el("p", "answer", reply.short_answer || reply.answer)];
   if (reply.found) {
+    parts.push(el("p", "detail", reply.answer));
     parts.push(el("p", "check", "Maddede sarıyla işaretli yerler, cevapta da geçen sözler. Sayıları ve şartları maddeden kontrol et."));
     parts.push(el("p", "", reply.disclaimer));
   } else {
     parts.push(el("p", "", "Sorun iş hayatıyla ilgiliyse başka kelimelerle sormayı dene ya da aşağıdaki fihristten maddeleri kendin oku."));
   }
-  show(parts, reply.sources.map((s) => drawSheet(s, reply.answer)), reply.sources.map((s) => s.article));
+  show(parts, reply.sources.map((s) => drawSheet(s, `${reply.short_answer} ${reply.answer}`)), reply.sources.map((s) => s.article));
 }
 
 async function showArticle(id) {
@@ -225,5 +238,6 @@ fetch("/articles")
   .then((list) => {
     articles = new Map(list.map((a) => [a.article, a])); // Map, kanundaki sırayı korur
     drawChapters();
+    drawTitles();
     openChapter(3); // çalışma süreleri: en gündelik konular
   });

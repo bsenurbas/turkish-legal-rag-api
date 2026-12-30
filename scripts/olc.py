@@ -19,7 +19,7 @@ from app.search import DATA, Search, load_articles
 
 OUT = DATA.parent / "reports/sonuclar"
 TRANSLATIONS = OUT / "ceviriler.json"  # scripts/cevir.py yazar
-FIELDS = ["id", "tip", "soru", "dogru_madde", "bulunan_maddeler", "puan", "esigi_gecti", "cevapladi", "kaynaklar", "cevap", "gerekce"]
+FIELDS = ["id", "tip", "soru", "dogru_madde", "bulunan_maddeler", "puan", "esigi_gecti", "cevapladi", "kaynaklar", "kisa_cevap", "cevap", "gerekce"]
 WAIT = 5  # ücretsiz katmanın dakikalık sınırına takılmamak için istekler arası saniye
 
 
@@ -37,7 +37,7 @@ def to_row(q, result):
         "id": q["id"], "tip": q["tip"], "soru": q["soru"], "dogru_madde": q.get("dogru_madde", ""),
         "bulunan_maddeler": "|".join(r.id for r in result.results), "puan": f"{result.score:.3f}",
         "esigi_gecti": int(result.score >= MIN_SCORE), "cevapladi": int(result.found),
-        "kaynaklar": "|".join(result.sources), "cevap": result.text, "gerekce": result.reason,
+        "kaynaklar": "|".join(result.sources), "kisa_cevap": result.short, "cevap": result.text, "gerekce": result.reason,
     }
 
 
@@ -118,7 +118,7 @@ def main():
     print("\nKENDİN OKU VE KARAR VER")
     for r in rows:
         if r["tip"] == "zorlama" or sys.argv[2:]:
-            print(f"\n{r['id']} (puan {r['puan']}): {r['soru']}\n  -> {r['cevap']}\n  kaynak: {r['kaynaklar'] or '-'}")
+            print(f"\n{r['id']} (puan {r['puan']}): {r['soru']}\n  -> {r.get('kisa_cevap', '')}\n     {r['cevap']}\n  kaynak: {r['kaynaklar'] or '-'}")
 
 
 if __name__ == "__main__":

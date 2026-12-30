@@ -21,7 +21,7 @@ def show(rows):
 if __name__ == "__main__":
     search = Search(load_articles())
     groups = {"cevaplı": [], "alakasız": [], "tuzak": []}
-    for q in read("cevapli.csv") + read("cevapsiz.csv"):
+    for q in read("cevapli.csv") + read("kidem.csv") + read("cevapsiz.csv"):
         top = search.find(q["soru"], top_k=1)[0]
         group = q["tip"] if q["tip"] in groups else "cevaplı"
         groups[group].append((top.score, q, top.id))
