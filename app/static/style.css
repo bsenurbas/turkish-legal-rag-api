@@ -82,14 +82,15 @@ textarea:focus { outline: 0; border-bottom-width: 8px; margin-bottom: -4px; }
 .near h2 { margin: 0 0 1rem; color: var(--pink); font-size: 1.75rem; font-weight: 800; font-stretch: 88%; }
 .near button { padding: .6rem .5rem .6rem 0; border-top: 1px solid #3d6b5d; color: #fff; font-size: 1.1875rem; }
 .near button:hover { color: var(--marker); }
-.near b { min-width: 2.6rem; font-size: 1.375rem; }
+.near b { color: var(--marker); min-width: 2.6rem; font-size: 1.375rem; }
 .sheets { display: grid; gap: 1.5rem; }
 .reply[hidden] + .sheets { grid-column: 1 / -1; width: min(100%, 48rem); }
-.sheet { background: var(--paper); color: #14241f; padding: 1.75rem clamp(1.25rem, 3vw, 2.5rem) 2rem; }
+.sheet { --edge: clamp(1.25rem, 3vw, 2.5rem); background: var(--paper); color: #14241f; padding: 1.75rem var(--edge) 2rem; }
 .sheet h2 { display: flex; gap: 1rem; align-items: baseline; margin: 0 0 1rem; color: var(--green); font-size: 1.375rem; font-weight: 750; line-height: 1.2; }
 .sheet h2 b { font-size: 3.25rem; font-weight: 900; font-stretch: 70%; line-height: .9; white-space: nowrap; }
-.sheet .text { max-height: 65vh; overflow-y: auto; max-width: 42rem; }
-.sheet .text p { margin: 0 0 .7rem; }
+/* Kaydırma çubuğu yazının değil, kâğıdın sağ kenarında durur */
+.sheet .text { max-height: 65vh; overflow-y: auto; margin-right: calc(-1 * var(--edge) + .5rem); padding-right: calc(var(--edge) - .5rem); scrollbar-width: thin; scrollbar-color: var(--pink-shade) transparent; }
+.sheet .text p { margin: 0 0 .7rem; max-width: 42rem; }
 .sheet .text p.item { padding-left: 1.5rem; text-indent: -1.5rem; }
 mark { background: var(--marker); color: inherit; }
 .desk .back { padding: .5rem 1rem; border: 2px solid var(--pink); background: none; color: var(--pink); font-weight: 700; font-size: 1rem; }
